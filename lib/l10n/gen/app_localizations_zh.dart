@@ -855,7 +855,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String modelPickerNoMatch(String query) {
-    return 'No model matches "$query"';
+    return 'No model matches \"$query\"';
   }
 
   @override
