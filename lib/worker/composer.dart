@@ -290,6 +290,7 @@ class _ChatComposerState extends State<ChatComposer> {
   void _send() {
     if (!canSend) return;
     if (listening) _stopDictation();
+    focusNode.unfocus(); 
     widget.onSend(inputController.text.trim());
   }
 
