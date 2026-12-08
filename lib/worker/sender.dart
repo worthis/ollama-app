@@ -24,6 +24,10 @@ String? streamingMessageId;
 
 String systemPrompt([String? addToSystem]) {
   var system = prefs?.getString("system") ?? "You are a helpful assistant";
+	final globalCard = prefs?.getString("globalCharacterCard") ?? "";
+  if (globalCard.trim().isNotEmpty) {
+    system += "\n\n<character_card>\n$globalCard\n</character_card>";
+  }
   if (prefs!.getBool("noMarkdown") ?? false) {
     system +=
         "\nYou must not use markdown or any other formatting language in any way!";
@@ -309,7 +313,20 @@ Future<String> send(String value, BuildContext context, Function setState,
   }
 
   try {
-    await for (final delta in chatStream(model: model!, messages: history)) {
+		// Читаем параметры генерации из настроек
+		Map<String, dynamic>? options;
+		if (prefs?.getBool("useCustomParams") ?? true) {
+			options = {
+				"temperature": prefs?.getDouble("temperature") ?? 1.0,
+				"top_p": prefs?.getDouble("topP") ?? 0.95,
+				"top_k": prefs?.getInt("topK") ?? 40,
+				"min_p": prefs?.getDouble("minP") ?? 0.05,
+				"repeat_penalty": prefs?.getDouble("repeatPenalty") ?? 1.05,
+				"num_ctx": prefs?.getInt("numCtx") ?? 32768,
+			};
+		}
+
+    await for (final delta in chatStream(model: model!, messages: history, options: options,)) {
       if (delta.usage != null) serverUsage = delta.usage!;
       if (firstTokenMs == null &&
           (delta.content.isNotEmpty || delta.thinking.isNotEmpty)) {

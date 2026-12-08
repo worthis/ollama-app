@@ -875,4 +875,64 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get modelPickerPullTarget => 'Целевая модель';
+
+  @override
+  String get settingsGlobalCard => 'Глобальная карточка персонажа/мира';
+
+  @override
+  String get settingsGlobalCardHint => 'Описание персонажа, сеттинга или правил мира. Применяется ко всем чатам.';
+
+  @override
+  String get settingsGlobalCardEmpty => 'Не задана';
+
+  @override
+  String get settingsGenerationParams => 'Параметры генерации';
+
+  @override
+  String get settingsGenerationParamsDescription => 'Настройте поведение модели. Если выключено — используются настройки сервера по умолчанию.';
+
+  @override
+  String get settingsUseCustomParams => 'Использовать пользовательские параметры';
+
+  @override
+  String get settingsUseCustomParamsDescription => 'Если выключено, модель использует свои стандартные настройки. Включите для точной настройки качества и стиля.';
+
+  @override
+  String get settingsTemperature => 'Temperature';
+
+  @override
+  String get settingsTemperatureDescription => 'Контролирует случайность. Низкие значения (0.2–0.5) делают ответы предсказуемыми и сухими. Высокие (0.9–1.2) — разнообразными и креативными. Для RP рекомендуется 0.9–1.1.';
+
+  @override
+  String get settingsTopP => 'Top P';
+
+  @override
+  String get settingsTopPDescription => 'Ядерная выборка. Отсеивает токены с низкой совокупной вероятностью. 0.9–0.95 — хороший баланс между качеством и разнообразием.';
+
+  @override
+  String get settingsTopK => 'Top K';
+
+  @override
+  String get settingsTopKDescription => 'Ограничивает выбор K наиболее вероятных токенов. 40 — стандартное значение для большинства задач.';
+
+  @override
+  String get settingsMinP => 'Min P';
+
+  @override
+  String get settingsMinPDescription => 'Минимальная вероятность относительно лучшего токена. Отсеивает странные токены (например, внезапные английские слова), не душа креативность. 0.05–0.1 — оптимально.';
+
+  @override
+  String get settingsRepeatPenalty => 'Repeat Penalty';
+
+  @override
+  String get settingsRepeatPenaltyDescription => 'Штраф за повторения. Низкие (1.0–1.05) — естественная речь с повторами. Высокие (1.15+) — модель избегает повторов, но речь становится деревянной. Для RP: 1.05–1.1.';
+
+  @override
+  String get settingsNumCtx => 'Размер контекста (num_ctx)';
+
+  @override
+  String get settingsNumCtxDescription => 'Максимальное количество токенов в запросе (история + ответ). Большие значения позволяют вести длинные диалоги, но требуют больше памяти. 32768 — хороший баланс.';
+
+  @override
+  String get settingsParamsReset => 'Сбросить к рекомендуемым';
 }

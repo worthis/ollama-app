@@ -1318,5 +1318,25 @@
     "modelPickerPullTarget": "Download onto which server?",
     "@modelPickerPullTarget": {
         "description": "Title of the dialog choosing the Ollama server to download a model onto"
-    }
+    },
+    "settingsGlobalCard": "Global character/world card",
+    "settingsGlobalCardHint": "Description of character, setting or world rules. Applied to all chats.",
+    "settingsGlobalCardEmpty": "Not set",
+  "settingsGenerationParams": "Generation Parameters",
+  "settingsGenerationParamsDescription": "Fine-tune model behavior. When disabled, server defaults are used.",
+  "settingsUseCustomParams": "Use custom parameters",
+  "settingsUseCustomParamsDescription": "When disabled, the model uses its default settings. Enable for precise control over quality and style.",
+  "settingsTemperature": "Temperature",
+  "settingsTemperatureDescription": "Controls randomness. Low values (0.2–0.5) make responses predictable and dry. High values (0.9–1.2) — diverse and creative. For RP: 0.9–1.1 recommended.",
+  "settingsTopP": "Top P",
+  "settingsTopPDescription": "Nucleus sampling. Filters out tokens with low cumulative probability. 0.9–0.95 — good balance of quality and diversity.",
+  "settingsTopK": "Top K",
+  "settingsTopKDescription": "Limits selection to K most probable tokens. 40 — standard value for most tasks.",
+  "settingsMinP": "Min P",
+  "settingsMinPDescription": "Minimum probability relative to the best token. Filters out strange tokens (e.g., sudden English words) without killing creativity. 0.05–0.1 is optimal.",
+  "settingsRepeatPenalty": "Repeat Penalty",
+  "settingsRepeatPenaltyDescription": "Penalty for repetitions. Low (1.0–1.05) — natural speech with repetitions. High (1.15+) — model avoids repetitions but speech becomes wooden. For RP: 1.05–1.1.",
+  "settingsNumCtx": "Context size (num_ctx)",
+  "settingsNumCtxDescription": "Maximum tokens in request (history + response). Larger values allow longer conversations but require more memory. 32768 — good balance.",
+  "settingsParamsReset": "Reset to recommended"
 }

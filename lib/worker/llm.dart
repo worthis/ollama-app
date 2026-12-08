@@ -195,6 +195,7 @@ bool _streamUsage = true;
 Stream<LlmDelta> chatStream({
   required String model,
   required List<LlmMessage> messages,
+  Map<String, dynamic>? options,
   String? provider,
   bool cancellable = true,
 }) async* {
@@ -226,6 +227,7 @@ Stream<LlmDelta> chatStream({
     body = {
       "model": model,
       "stream": true,
+      if (options != null) "options": options,
       if (_streamUsage) "stream_options": {"include_usage": true},
       "messages": messages.map(_toOpenAiMessage).toList(),
     };
@@ -234,6 +236,7 @@ Stream<LlmDelta> chatStream({
     body = {
       "model": model,
       "stream": true,
+      if (options != null) "options": options,
       // background requests (titles, punctuation) never need to reason
       if (modelCanThink(model, provider))
         "think": cancellable && thinkingEnabled,

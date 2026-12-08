@@ -1706,6 +1706,126 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Download onto which server?'**
   String get modelPickerPullTarget;
+
+  /// No description provided for @settingsGlobalCard.
+  ///
+  /// In en, this message translates to:
+  /// **'Global character/world card'**
+  String get settingsGlobalCard;
+
+  /// No description provided for @settingsGlobalCardHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Description of character, setting or world rules. Applied to all chats.'**
+  String get settingsGlobalCardHint;
+
+  /// No description provided for @settingsGlobalCardEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Not set'**
+  String get settingsGlobalCardEmpty;
+
+  /// No description provided for @settingsGenerationParams.
+  ///
+  /// In en, this message translates to:
+  /// **'Generation Parameters'**
+  String get settingsGenerationParams;
+
+  /// No description provided for @settingsGenerationParamsDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Fine-tune model behavior. When disabled, server defaults are used.'**
+  String get settingsGenerationParamsDescription;
+
+  /// No description provided for @settingsUseCustomParams.
+  ///
+  /// In en, this message translates to:
+  /// **'Use custom parameters'**
+  String get settingsUseCustomParams;
+
+  /// No description provided for @settingsUseCustomParamsDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'When disabled, the model uses its default settings. Enable for precise control over quality and style.'**
+  String get settingsUseCustomParamsDescription;
+
+  /// No description provided for @settingsTemperature.
+  ///
+  /// In en, this message translates to:
+  /// **'Temperature'**
+  String get settingsTemperature;
+
+  /// No description provided for @settingsTemperatureDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Controls randomness. Low values (0.2–0.5) make responses predictable and dry. High values (0.9–1.2) — diverse and creative. For RP: 0.9–1.1 recommended.'**
+  String get settingsTemperatureDescription;
+
+  /// No description provided for @settingsTopP.
+  ///
+  /// In en, this message translates to:
+  /// **'Top P'**
+  String get settingsTopP;
+
+  /// No description provided for @settingsTopPDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Nucleus sampling. Filters out tokens with low cumulative probability. 0.9–0.95 — good balance of quality and diversity.'**
+  String get settingsTopPDescription;
+
+  /// No description provided for @settingsTopK.
+  ///
+  /// In en, this message translates to:
+  /// **'Top K'**
+  String get settingsTopK;
+
+  /// No description provided for @settingsTopKDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Limits selection to K most probable tokens. 40 — standard value for most tasks.'**
+  String get settingsTopKDescription;
+
+  /// No description provided for @settingsMinP.
+  ///
+  /// In en, this message translates to:
+  /// **'Min P'**
+  String get settingsMinP;
+
+  /// No description provided for @settingsMinPDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Minimum probability relative to the best token. Filters out strange tokens (e.g., sudden English words) without killing creativity. 0.05–0.1 is optimal.'**
+  String get settingsMinPDescription;
+
+  /// No description provided for @settingsRepeatPenalty.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat Penalty'**
+  String get settingsRepeatPenalty;
+
+  /// No description provided for @settingsRepeatPenaltyDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Penalty for repetitions. Low (1.0–1.05) — natural speech with repetitions. High (1.15+) — model avoids repetitions but speech becomes wooden. For RP: 1.05–1.1.'**
+  String get settingsRepeatPenaltyDescription;
+
+  /// No description provided for @settingsNumCtx.
+  ///
+  /// In en, this message translates to:
+  /// **'Context size (num_ctx)'**
+  String get settingsNumCtx;
+
+  /// No description provided for @settingsNumCtxDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Maximum tokens in request (history + response). Larger values allow longer conversations but require more memory. 32768 — good balance.'**
+  String get settingsNumCtxDescription;
+
+  /// No description provided for @settingsParamsReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset to recommended'**
+  String get settingsParamsReset;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

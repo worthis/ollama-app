@@ -873,4 +873,64 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get modelPickerPullTarget => 'Download onto which server?';
+
+  @override
+  String get settingsGlobalCard => 'Global character/world card';
+
+  @override
+  String get settingsGlobalCardHint => 'Description of character, setting or world rules. Applied to all chats.';
+
+  @override
+  String get settingsGlobalCardEmpty => 'Not set';
+
+  @override
+  String get settingsGenerationParams => 'Generation Parameters';
+
+  @override
+  String get settingsGenerationParamsDescription => 'Fine-tune model behavior. When disabled, server defaults are used.';
+
+  @override
+  String get settingsUseCustomParams => 'Use custom parameters';
+
+  @override
+  String get settingsUseCustomParamsDescription => 'When disabled, the model uses its default settings. Enable for precise control over quality and style.';
+
+  @override
+  String get settingsTemperature => 'Temperature';
+
+  @override
+  String get settingsTemperatureDescription => 'Controls randomness. Low values (0.2–0.5) make responses predictable and dry. High values (0.9–1.2) — diverse and creative. For RP: 0.9–1.1 recommended.';
+
+  @override
+  String get settingsTopP => 'Top P';
+
+  @override
+  String get settingsTopPDescription => 'Nucleus sampling. Filters out tokens with low cumulative probability. 0.9–0.95 — good balance of quality and diversity.';
+
+  @override
+  String get settingsTopK => 'Top K';
+
+  @override
+  String get settingsTopKDescription => 'Limits selection to K most probable tokens. 40 — standard value for most tasks.';
+
+  @override
+  String get settingsMinP => 'Min P';
+
+  @override
+  String get settingsMinPDescription => 'Minimum probability relative to the best token. Filters out strange tokens (e.g., sudden English words) without killing creativity. 0.05–0.1 is optimal.';
+
+  @override
+  String get settingsRepeatPenalty => 'Repeat Penalty';
+
+  @override
+  String get settingsRepeatPenaltyDescription => 'Penalty for repetitions. Low (1.0–1.05) — natural speech with repetitions. High (1.15+) — model avoids repetitions but speech becomes wooden. For RP: 1.05–1.1.';
+
+  @override
+  String get settingsNumCtx => 'Context size (num_ctx)';
+
+  @override
+  String get settingsNumCtxDescription => 'Maximum tokens in request (history + response). Larger values allow longer conversations but require more memory. 32768 — good balance.';
+
+  @override
+  String get settingsParamsReset => 'Reset to recommended';
 }
