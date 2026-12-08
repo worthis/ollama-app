@@ -121,6 +121,7 @@
     "modelPickerPull",
     "modelPickerPullTarget"
   ],
+
   "fa": [
     "messageActionEdit",
     "messageActionDelete",
@@ -243,6 +244,7 @@
     "modelPickerPull",
     "modelPickerPullTarget"
   ],
+
   "it": [
     "messageActionEdit",
     "messageActionDelete",
@@ -365,6 +367,7 @@
     "modelPickerPull",
     "modelPickerPullTarget"
   ],
+
   "tr": [
     "messageActionEdit",
     "messageActionDelete",
@@ -487,6 +490,7 @@
     "modelPickerPull",
     "modelPickerPullTarget"
   ],
+
   "zh": [
     "messageActionEdit",
     "messageActionDelete",

@@ -9,13 +9,12 @@ import 'package:flutter/material.dart';
 
 import 'package:ollama_app/l10n/gen/app_localizations.dart';
 
-import 'package:flutter_markdown/flutter_markdown.dart';
 // ignore: depend_on_referenced_packages
 import 'package:flutter_chat_types/flutter_chat_types.dart' as types;
 
 import 'haptic.dart';
 
-final RegExp _openTag = RegExp(r"<(think|thinking)>", caseSensitive: false);
+final RegExp _openTag = RegExp(r"<(think|thinking|thought)>", caseSensitive: false);
 
 /// Splits inline reasoning off [text]. Handles a reasoning block that is
 /// still open (streaming) and a lone closing tag (some servers drop the
@@ -59,6 +58,16 @@ Map<String, dynamic>? thinkingMetadata(String thinking, int? thinkingMs) {
 
 /// Ids of messages whose reasoning is currently expanded.
 final Set<String> _expanded = {};
+
+/// Call this function once message generation is complete to collapse the reasoning block.
+void collapseThinkingBlock(String messageId) {
+  _expanded.remove(messageId);
+}
+
+/// Optional: collapses all blocks of reasoning (useful when clearing the chat).
+void collapseAllThinkingBlocks() {
+  _expanded.clear();
+}
 
 class ThinkingBlock extends StatefulWidget {
   final String messageId;
@@ -147,13 +156,14 @@ class _ThinkingBlockState extends State<ThinkingBlock> {
                   border: Border(
                       left: BorderSide(
                           color: colors.onSurface.withAlpha(50), width: 2))),
-              child: MarkdownBody(
-                  data: widget.thinking,
-                  styleSheet: MarkdownStyleSheet.fromTheme(Theme.of(context))
-                      .copyWith(
-                          p: TextStyle(
-                              color: muted, fontSize: 14, height: 1.4),
-                          listBullet: TextStyle(color: muted, fontSize: 14))),
+              child: Text(
+                  widget.thinking,
+                  style: TextStyle(
+                      color: muted,
+                      fontSize: 14,
+                      height: 1.4,
+                  ),
+              ),
             ),
         ],
       ),

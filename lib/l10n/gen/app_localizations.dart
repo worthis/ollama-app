@@ -9,6 +9,7 @@ import 'app_localizations_de.dart';
 import 'app_localizations_en.dart';
 import 'app_localizations_fa.dart';
 import 'app_localizations_it.dart';
+import 'app_localizations_ru.dart';
 import 'app_localizations_tr.dart';
 import 'app_localizations_zh.dart';
 
@@ -96,6 +97,7 @@ abstract class AppLocalizations {
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[
     Locale('en'),
+    Locale('ru'),
     Locale('de'),
     Locale('fa'),
     Locale('it'),
@@ -1552,7 +1554,7 @@ abstract class AppLocalizations {
   /// Text of the dialog confirming that an LLM server is deleted
   ///
   /// In en, this message translates to:
-  /// **'Its models disappear from the model picker. Chats stay, but can't continue with its models until you pick another one.'**
+  /// **'Its models disappear from the model picker. Chats stay, but can\'t continue with its models until you pick another one.'**
   String get serverDeleteDescription;
 
   /// Label of the name field of an LLM server
@@ -1672,7 +1674,7 @@ abstract class AppLocalizations {
   /// Shown when the model search finds nothing
   ///
   /// In en, this message translates to:
-  /// **'No model matches "{query}"'**
+  /// **'No model matches \"{query}\"'**
   String modelPickerNoMatch(String query);
 
   /// Tooltip of the button that loads a server's models again
@@ -1715,7 +1717,7 @@ class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> 
   }
 
   @override
-  bool isSupported(Locale locale) => <String>['de', 'en', 'fa', 'it', 'tr', 'zh'].contains(locale.languageCode);
+  bool isSupported(Locale locale) => <String>['de', 'en', 'fa', 'it', 'ru', 'tr', 'zh'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;
@@ -1730,6 +1732,7 @@ AppLocalizations lookupAppLocalizations(Locale locale) {
     case 'en': return AppLocalizationsEn();
     case 'fa': return AppLocalizationsFa();
     case 'it': return AppLocalizationsIt();
+    case 'ru': return AppLocalizationsRu();
     case 'tr': return AppLocalizationsTr();
     case 'zh': return AppLocalizationsZh();
   }
