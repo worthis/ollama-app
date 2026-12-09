@@ -935,4 +935,10 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get settingsParamsReset => 'Сбросить к рекомендуемым';
+
+  @override
+  String get save => 'Сохранить';
+
+  @override
+  String get cancel => 'Отмена';
 }

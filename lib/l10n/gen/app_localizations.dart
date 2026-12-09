@@ -1826,6 +1826,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Reset to recommended'**
   String get settingsParamsReset;
+
+  /// Save button in dialogs
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get save;
+
+  /// Cancel button in dialogs
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get cancel;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

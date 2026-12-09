@@ -1338,5 +1338,13 @@
   "settingsRepeatPenaltyDescription": "Penalty for repetitions. Low (1.0–1.05) — natural speech with repetitions. High (1.15+) — model avoids repetitions but speech becomes wooden. For RP: 1.05–1.1.",
   "settingsNumCtx": "Context size (num_ctx)",
   "settingsNumCtxDescription": "Maximum tokens in request (history + response). Larger values allow longer conversations but require more memory. 32768 — good balance.",
-  "settingsParamsReset": "Reset to recommended"
+  "settingsParamsReset": "Reset to recommended",
+  "save": "Save",
+  "@save": {
+    "description": "Save button in dialogs"
+  },
+  "cancel": "Cancel",
+  "@cancel": {
+    "description": "Cancel button in dialogs"
+  }
 }

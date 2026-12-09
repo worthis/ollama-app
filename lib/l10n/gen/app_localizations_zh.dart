@@ -932,4 +932,10 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get settingsParamsReset => 'Reset to recommended';
+
+  @override
+  String get save => 'Save';
+
+  @override
+  String get cancel => 'Cancel';
 }
