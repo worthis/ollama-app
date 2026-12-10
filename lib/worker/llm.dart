@@ -191,6 +191,7 @@ bool get generationCancelled => _cancelRequested;
 /// can't interfere with the answer that is currently streaming.
 // Whether OpenAI-compatible servers are asked to report token usage.
 bool _streamUsage = true;
+bool _extraSampling = true;
 
 Stream<LlmDelta> chatStream({
   required String model,
@@ -227,7 +228,18 @@ Stream<LlmDelta> chatStream({
     body = {
       "model": model,
       "stream": true,
-      if (options != null) "options": options,
+      if (options != null) ...{
+        if (options["temperature"] != null) "temperature": options["temperature"],
+        if (options["top_p"] != null) "top_p": options["top_p"],
+        if (_extraSampling) ...{
+          if (options["top_k"] != null) "top_k": options["top_k"],
+          if (options["min_p"] != null) "min_p": options["min_p"],
+          if (options["repeat_penalty"] != null) ...{
+            "repetition_penalty": options["repeat_penalty"], // vLLM
+            "repeat_penalty": options["repeat_penalty"],     // llama.cpp / LM Studio
+          },
+        },
+      },
       if (_streamUsage) "stream_options": {"include_usage": true},
       "messages": messages.map(_toOpenAiMessage).toList(),
     };
@@ -274,18 +286,24 @@ Stream<LlmDelta> chatStream({
       text = await response.stream.bytesToString().timeout(idleTimeout);
     } catch (_) {}
     release();
-    // a few servers reject stream_options; ask them without it from now on
-    if (openAi &&
-        _streamUsage &&
-        response.statusCode == 400 &&
-        text.contains("stream_options")) {
-      _streamUsage = false;
-      yield* chatStream(
-          model: model,
-          messages: messages,
-          provider: provider,
-          cancellable: cancellable);
-      return;
+    // a few servers reject stream_options or options; ask them without it from now on
+    if (openAi && response.statusCode == 400) {
+      if (_streamUsage && text.contains("stream_options")) {
+        _streamUsage = false;
+        yield* chatStream(
+            model: model, messages: messages, options: options,
+            provider: provider, cancellable: cancellable);
+        return;
+      }
+      if (_extraSampling &&
+          (text.contains("top_k") || text.contains("min_p") ||
+          text.contains("repetition_penalty") || text.contains("repeat_penalty"))) {
+        _extraSampling = false;
+        yield* chatStream(
+            model: model, messages: messages, options: options,
+            provider: provider, cancellable: cancellable);
+        return;
+      }
     }
     throw LlmException(
         "Server returned HTTP ${response.statusCode}: ${extractServerError(text)}");
