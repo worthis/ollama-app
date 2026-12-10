@@ -1346,5 +1346,11 @@
   "cancel": "Cancel",
   "@cancel": {
     "description": "Cancel button in dialogs"
-  }
+  },
+  "chatCard": "Character card of this chat",
+  "@chatCard": { "description": "Label of the per-chat character card field" },
+  "chatCardHint": "Overrides the global card for this chat. Leave empty to use the global one.",
+  "@chatCardHint": { "description": "Helper of the per-chat character card field" },
+  "chatCardSaved": "Card saved",
+  "@chatCardSaved": { "description": "Snackbar after saving the per-chat card" }
 }

@@ -938,4 +938,13 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get cancel => 'Cancel';
+
+  @override
+  String get chatCard => 'Character card of this chat';
+
+  @override
+  String get chatCardHint => 'Overrides the global card for this chat. Leave empty to use the global one.';
+
+  @override
+  String get chatCardSaved => 'Card saved';
 }

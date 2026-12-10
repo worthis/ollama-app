@@ -1838,6 +1838,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Cancel'**
   String get cancel;
+
+  /// Label of the per-chat character card field
+  ///
+  /// In en, this message translates to:
+  /// **'Character card of this chat'**
+  String get chatCard;
+
+  /// Helper of the per-chat character card field
+  ///
+  /// In en, this message translates to:
+  /// **'Overrides the global card for this chat. Leave empty to use the global one.'**
+  String get chatCardHint;
+
+  /// Snackbar after saving the per-chat card
+  ///
+  /// In en, this message translates to:
+  /// **'Card saved'**
+  String get chatCardSaved;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

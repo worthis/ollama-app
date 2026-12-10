@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/gestures.dart';
 import '../main.dart';
 import '../worker/haptic.dart';
 import '../worker/desktop.dart';
@@ -230,7 +231,7 @@ class _ScreenSettingsBehaviorState extends State<ScreenSettingsBehavior> {
                 padding: const EdgeInsets.only(left: 16, right: 16),
                 child: Column(children: [
                   Expanded(
-                    child: ListView(children: [
+                    child: ListView(dragStartBehavior: DragStartBehavior.down, children: [
                       const SizedBox(height: 8),
                       _promptCard(
                         title: l10n.settingsSystemMessage,

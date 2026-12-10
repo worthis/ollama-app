@@ -941,4 +941,13 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get cancel => 'Отмена';
+
+  @override
+  String get chatCard => 'Карточка персонажа этого чата';
+
+  @override
+  String get chatCardHint => 'Переопределяет глобальную карточку для этого чата. Оставьте пустой, чтобы использовать глобальную.';
+
+  @override
+  String get chatCardSaved => 'Карточка сохранена';
 }
