@@ -39,6 +39,7 @@ class ChatInfo {
   String? model;
   String? provider;
   String? system;
+  String? card;
   int createdAt;
   int updatedAt;
 
@@ -48,6 +49,7 @@ class ChatInfo {
       this.model,
       this.provider,
       this.system,
+      this.card,
       int? createdAt,
       int? updatedAt})
       : createdAt = createdAt ?? DateTime.now().millisecondsSinceEpoch,
@@ -59,6 +61,7 @@ class ChatInfo {
       model: map["model"]?.toString(),
       provider: map["provider"]?.toString(),
       system: map["system"]?.toString(),
+      card: map["card"]?.toString(),
       createdAt: _int(map["created_at"]),
       updatedAt: _int(map["updated_at"]));
 
@@ -68,6 +71,7 @@ class ChatInfo {
         "model": model,
         "provider": provider,
         "system": system,
+        "card": card,
         "created_at": createdAt,
         "updated_at": updatedAt
       };
@@ -157,7 +161,7 @@ class _SqliteBackend implements _Backend {
     final db = await factory.openDatabase(
         "${directory.path}${Platform.pathSeparator}chats.db",
         options: OpenDatabaseOptions(
-            version: 1,
+            version: 2,
             onCreate: (db, version) async {
               await db.execute("""
                 CREATE TABLE chats (
@@ -166,6 +170,7 @@ class _SqliteBackend implements _Backend {
                   model TEXT,
                   provider TEXT,
                   system TEXT,
+                  card TEXT,
                   created_at INTEGER NOT NULL,
                   updated_at INTEGER NOT NULL)""");
               await db.execute("""
@@ -183,6 +188,11 @@ class _SqliteBackend implements _Backend {
                   PRIMARY KEY (chat_uuid, position))""");
               await db.execute(
                   "CREATE INDEX chats_updated ON chats (updated_at DESC)");
+            },
+            onUpgrade: (db, oldVersion, newVersion) async {
+              if (oldVersion < 2) {
+                await _addColumn(db, "chats", "card", "TEXT");
+              }
             }));
     final attachments =
         Directory("${directory.path}${Platform.pathSeparator}attachments");
@@ -192,6 +202,14 @@ class _SqliteBackend implements _Backend {
       await old.rename(attachments.path);
     }
     return _SqliteBackend(db, attachments);
+  }
+
+  /// Idempotent column addition for migrations
+  static Future<void> _addColumn(
+      Database db, String table, String column, String type) async {
+    final info = await db.rawQuery("PRAGMA table_info($table)");
+    if (info.any((row) => row["name"] == column)) return;
+    await db.execute("ALTER TABLE $table ADD COLUMN $column $type");
   }
 
   Directory _chatDir(String uuid) =>
@@ -546,6 +564,14 @@ void renameChat(String uuid, String title) {
   _enqueue((b) => b.putChat(chat));
 }
 
+/// Sets the per-chat character card. Null or empty = use global card.
+void setChatCard(String uuid, String? card) {
+  final chat = findChat(uuid);
+  if (chat == null) return;
+  chat.card = (card == null || card.trim().isEmpty) ? null : card.trim();
+  _enqueue((b) => b.putChat(chat));
+}
+
 /// Deletes chat [uuid]. With [keepFiles] its images and files stay on disk
 /// until [cleanUpChatFiles] or [sweepChatFiles] (an undo may need them).
 void removeChat(String uuid, {bool keepFiles = false}) {
@@ -563,12 +589,13 @@ Future<void> sweepChatFiles() => _enqueue((b) => b.sweep());
 
 /// Replaces the messages of chat [uuid] and moves it to the top.
 Future<void> storeChat(String uuid, List<StoredMessage> messages,
-    {String? model, String? provider, String? system}) async {
+    {String? model, String? provider, String? system, String? card}) async {
   final chat = findChat(uuid);
   if (chat == null) return;
   chat.model = model;
   chat.provider = provider;
   chat.system ??= system;
+  if (card != null) chat.card = card;
   chat.updatedAt = DateTime.now().millisecondsSinceEpoch;
   chatList
     ..remove(chat)
@@ -615,6 +642,7 @@ Future<String> exportChats() async {
       "uuid": chat.uuid,
       "model": chat.model,
       "provider": chat.provider,
+      "card": chat.card,
       "createdAt": chat.createdAt,
       "updatedAt": chat.updatedAt,
       "messages": jsonEncode([
@@ -725,6 +753,7 @@ Future<int> _import(List items, {required bool replace}) async {
           model: chat["model"]?.toString(),
           provider: chat["provider"]?.toString(),
           system: system,
+          card: chat["card"]?.toString(),
           createdAt: _int(chat["createdAt"]) ?? updated,
           updatedAt: updated),
       messages

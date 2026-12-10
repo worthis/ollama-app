@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
+import 'rp_state.dart';
 import 'chat_store.dart';
 import 'composer.dart';
 import 'haptic.dart';
@@ -23,17 +24,26 @@ String? streamingMessageId;
 
 String systemPrompt([String? addToSystem]) {
   var system = prefs?.getString("system") ?? "You are a helpful assistant";
+
+  final chatCard = findChat(chatUuid)?.card;
 	final globalCard = prefs?.getString("globalCharacterCard") ?? "";
-  if (globalCard.trim().isNotEmpty) {
-    system += "\n\n<character_card>\n$globalCard\n</character_card>";
+  final card = (chatCard != null && chatCard.trim().isNotEmpty)
+      ? chatCard
+      : globalCard;
+
+  if (card.trim().isNotEmpty) {
+    system += "\n\n<character_card>\n$card\n</character_card>";
   }
+
   if (prefs!.getBool("noMarkdown") ?? false) {
     system +=
         "\nYou must not use markdown or any other formatting language in any way!";
   }
+
   if (addToSystem != null) {
     system += "\n$addToSystem";
   }
+
   return system;
 }
 
@@ -88,6 +98,10 @@ Future<List<LlmMessage>> getHistory([String? addToSystem]) async {
   if (images.isNotEmpty || files.isNotEmpty) {
     history.add(LlmMessage("user", withFiles(""), images));
   }
+  
+  // Inject current state before the last user message
+  injectState(history);
+
   return history;
 }
 
