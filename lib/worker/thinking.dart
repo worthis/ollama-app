@@ -14,9 +14,8 @@ import 'package:flutter_chat_types/flutter_chat_types.dart' as types;
 
 import 'haptic.dart';
 
-final RegExp _thinkBlock = RegExp(
-    r"<(think|thinking|thought)>([\s\S]*?)</\1>",
-    caseSensitive: false);
+final RegExp _thinkBlock =
+    RegExp(r"<(think|thinking|thought)>([\s\S]*?)</\1>", caseSensitive: false);
 final RegExp _thinkOpen =
     RegExp(r"<(think|thinking|thought)>", caseSensitive: false);
 final RegExp _thinkClose =
@@ -42,9 +41,10 @@ final RegExp _thinkClose =
     if (t.isNotEmpty) thoughts.add(t);
     answer = answer.substring(0, open.start);
   } else {
-    // server dropped the opening tag: a lone closing tag
+    // сервер потерял открывающий тег: одиночный закрывающий в начале ответа.
+    // Не трогаем ответ, который просто упоминает тег (HTML и т.п.).
     final close = _thinkClose.firstMatch(answer);
-    if (close != null) {
+    if (close != null && !answer.substring(0, close.start).contains("<")) {
       final t = answer.substring(0, close.start).trim();
       if (t.isNotEmpty) thoughts.add(t);
       answer = answer.substring(close.end);

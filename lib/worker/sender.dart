@@ -51,7 +51,8 @@ String systemPrompt([String? addToSystem]) {
   if (card != null) {
     parts.add("<character_card>\n$card\n</character_card>");
     // RP mode: keep a hidden, up-to-date scene snapshot alongside the card.
-    parts.add(stateInstruction);
+    // Can be switched off for non-RP cards (Settings > Behavior).
+    if (rpStateEnabled) parts.add(stateInstruction);
   }
 
   if (addToSystem != null && addToSystem.trim().isNotEmpty) {
@@ -74,9 +75,11 @@ Future<String> _imageBase64(types.ImageMessage message) async {
 Future<List<LlmMessage>> getHistory([String? addToSystem]) async {
   final bool useSystem = prefs?.getBool("useSystem") ?? true;
   final bool rpActive = activeCard() != null;
+  final bool hasAddition = addToSystem != null && addToSystem.trim().isNotEmpty;
   // A character card keeps its own system message even if the base system
-  // prompt is disabled.
-  final List<LlmMessage> history = (useSystem || rpActive)
+  // prompt is disabled; an addition (e.g. the voice-mode language rule)
+  // must never be lost either.
+  final List<LlmMessage> history = (useSystem || rpActive || hasAddition)
       ? [LlmMessage("system", systemPrompt(addToSystem))]
       : [];
 
@@ -119,7 +122,7 @@ Future<List<LlmMessage>> getHistory([String? addToSystem]) async {
   }
 
   // Inject the current state before the last user message (RP mode only).
-  if (rpActive) injectState(history);
+  if (rpActive && rpStateEnabled) injectState(history);
 
   return history;
 }
@@ -299,9 +302,9 @@ Future<String> send(String value, BuildContext context, Function setState,
   int? firstTokenMs;
   Map<String, dynamic> serverUsage = {};
 
-  void update() {
+  void update({bool streaming = true}) {
     final split = splitThinking(raw);
-    final stateSplit = splitState(split.answer);
+    final stateSplit = splitState(split.answer, streaming: streaming);
     text = stateSplit.answer;
     if (stateSplit.state != null) latestState = stateSplit.state;
     thinking = [fieldThinking.trim(), split.thinking]
@@ -382,6 +385,9 @@ Future<String> send(String value, BuildContext context, Function setState,
   } catch (e) {
     error = e.toString();
   }
+  // the stream is over: a trailing partial "<state" prefix (if any) never
+  // became a block, so it is literal text - show it again
+  update(streaming: false);
   final bool cancelled = generationCancelled;
   clock.stop();
   streamingMessageId = null;

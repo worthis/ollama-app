@@ -16,14 +16,21 @@ class ScreenSettingsBehavior extends StatefulWidget {
 }
 
 class _ScreenSettingsBehaviorState extends State<ScreenSettingsBehavior> {
-  // Параметры генерации
+  // Параметры генерации. Значения из prefs приводятся к диапазонам
+  // слайдеров: значение из старой версии или после ручной правки prefs
+  // не должно ронять экран (Slider требует min <= value <= max).
   bool _useCustomParams = prefs?.getBool("useCustomParams") ?? false;
-  double _temperature = (prefs?.getDouble("temperature") ?? 1.0);
-  double _topP = (prefs?.getDouble("topP") ?? 0.95);
-  int _topK = (prefs?.getInt("topK") ?? 40);
-  double _minP = (prefs?.getDouble("minP") ?? 0.05);
-  double _repeatPenalty = (prefs?.getDouble("repeatPenalty") ?? 1.05);
-  int _numCtx = (prefs?.getInt("numCtx") ?? 32768);
+  double _temperature =
+      (prefs?.getDouble("temperature") ?? 1.0).clamp(0.0, 2.0).toDouble();
+  double _topP = (prefs?.getDouble("topP") ?? 0.95).clamp(0.0, 1.0).toDouble();
+  int _topK = (prefs?.getInt("topK") ?? 40).clamp(1, 100).toInt();
+  double _minP = (prefs?.getDouble("minP") ?? 0.05).clamp(0.0, 0.5).toDouble();
+  double _repeatPenalty =
+      (prefs?.getDouble("repeatPenalty") ?? 1.05).clamp(1.0, 2.0).toDouble();
+  // слайдер numCtx идёт шагом 2048 (63 деления от 2048 до 131072)
+  int _numCtx = (((prefs?.getInt("numCtx") ?? 32768) / 2048).round() * 2048)
+      .clamp(2048, 131072)
+      .toInt();
 
   void _saveDouble(String key, double value) => prefs?.setDouble(key, value);
 
@@ -252,6 +259,35 @@ class _ScreenSettingsBehaviorState extends State<ScreenSettingsBehavior> {
                             onSave: (v) =>
                                 prefs?.setString("globalCharacterCard", v),
                           ),
+                          const SizedBox(height: 12),
+                          // TODO(l10n): вынести подписи в app_en.arb /
+                          // app_ru.arb и перегенерировать локализацию.
+                          toggle(
+                              context,
+                              Localizations.localeOf(context).languageCode ==
+                                      "ru"
+                                  ? "Состояние сцены (RP)"
+                                  : "Scene state (RP)",
+                              prefs?.getBool("rpStateEnabled") ?? true,
+                              (value) {
+                                selectionHaptic();
+                                prefs?.setBool("rpStateEnabled", value);
+                                setState(() {});
+                              },
+                              icon: const Icon(Icons.theater_comedy_rounded,
+                                  color: Colors.grey),
+                              iconAfterwards: true,
+                              onLongTap: () {
+                                selectionHaptic();
+                                ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                                    content: Text(Localizations.localeOf(
+                                                    context)
+                                                .languageCode ==
+                                            "ru"
+                                        ? "Модель ведёт скрытый JSON-снимок сцены <state> и обновляет его в каждом ответе. Выключите для обычных чатов с карточкой."
+                                        : "The model keeps a hidden <state> JSON snapshot of the scene and updates it with every reply. Turn off for non-RP chats with a card."),
+                                    showCloseIcon: true));
+                              }),
                           const SizedBox(height: 16),
                           toggle(
                               context,

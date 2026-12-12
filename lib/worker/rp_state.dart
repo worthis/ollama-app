@@ -19,13 +19,24 @@ const String stateInstruction =
     'story progresses. This block is hidden from the user; never mention it '
     'in the reply itself.';
 
+/// Whether the hidden scene snapshot is maintained. A card can be used for
+/// non-RP purposes too ("translator", "editor", ...), so the state machinery
+/// can be switched off in Settings > Behavior (prefs key "rpStateEnabled").
+bool get rpStateEnabled => prefs?.getBool("rpStateEnabled") ?? true;
+
 /// Splits a raw answer into the visible text and an optional state snapshot.
 ///
 /// Every complete <state>...</state> block is removed from the text and the
 /// last valid JSON object becomes the new snapshot. An unfinished block
-/// (still streaming) is hidden from the answer as well. Invalid JSON is
-/// ignored, so a malformed block never breaks the previous state.
-({String answer, Map<String, dynamic>? state}) splitState(String text) {
+/// (still streaming) is hidden from the answer as well; with [streaming]
+/// even a partially streamed opening tag ("<", "<st", ...) at the very end
+/// is hidden, so the block never flickers in the chat. Call it once more
+/// with [streaming] = false when the answer is complete: a trailing partial
+/// tag that never became a block is then shown as the literal text it is.
+/// Invalid JSON is ignored, so a malformed block never breaks the previous
+/// state.
+({String answer, Map<String, dynamic>? state}) splitState(String text,
+    {bool streaming = false}) {
   Map<String, dynamic>? state;
   var answer = text.replaceAllMapped(_stateBlock, (m) {
     try {
@@ -37,9 +48,26 @@ const String stateInstruction =
     return '';
   });
   final open = answer.toLowerCase().lastIndexOf('<state>');
-  if (open >= 0) answer = answer.substring(0, open);
+  if (open >= 0) {
+    answer = answer.substring(0, open);
+  } else if (streaming) {
+    // hide a partially streamed opening tag at the end of the answer
+    const tag = '<state>';
+    final lower = answer.toLowerCase();
+    for (var len = tag.length - 1; len > 0; len--) {
+      if (lower.endsWith(tag.substring(0, len))) {
+        answer = answer.substring(0, answer.length - len);
+        break;
+      }
+    }
+  }
   return (answer: answer.trim(), state: state);
 }
+
+/// The visible part of a stored message: without any <state> block.
+/// Used by the chat view (and useful for copy / read-aloud) for older
+/// messages that kept the block inline in their text.
+String stripState(String text) => splitState(text).answer;
 
 /// Current state = most recent snapshot in message metadata.
 /// Messages are stored newest-first, so we iterate from the start.

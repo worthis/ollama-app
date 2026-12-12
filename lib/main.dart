@@ -25,6 +25,7 @@ import 'worker/message_actions.dart';
 import 'worker/message_stats.dart';
 import 'worker/read_aloud.dart';
 import 'worker/thinking.dart';
+import 'worker/rp_state.dart';
 
 import 'package:shared_preferences/shared_preferences.dart';
 // ignore: depend_on_referenced_packages
@@ -549,8 +550,8 @@ class _MainAppState extends State<MainApp> {
                 }
                 if (!chatAllowed) return;
                 if (chatUuid == chat.uuid) return;
-                loadChat(chat.uuid, setState);
                 chatUuid = chat.uuid;
+                loadChat(chat.uuid, setState);
               },
               onHover: (value) {
                 setState(() {
@@ -891,6 +892,11 @@ class _MainAppState extends State<MainApp> {
         final card = prefs!.getString(key);
         if (card != null && findChat(uuid) != null) {
           setChatCard(uuid, card);
+          // РћС‡РµСЂРµРґСЊ С…СЂР°РЅРёР»РёС‰Р° РїРѕСЃР»РµРґРѕРІР°С‚РµР»СЊРЅР°: С‡С‚РµРЅРёРµ, РІСЃС‚Р°РІС€РµРµ Р·Р° Р·Р°РїРёСЃСЊСЋ,
+          // Р·Р°РІРµСЂС€РёС‚СЃСЏ С‚РѕР»СЊРєРѕ РїРѕСЃР»Рµ РЅРµС‘. РўР°Рє РєР»СЋС‡ СѓРґР°Р»СЏРµС‚СЃСЏ Р»РёС€СЊ С‚РѕРіРґР°,
+          // РєРѕРіРґР° РєР°СЂС‚РѕС‡РєР° СѓР¶Рµ СЃРѕС…СЂР°РЅРµРЅР° РІ Р‘Р” (РёРЅР°С‡Рµ РїСЂРё СѓР±РёР№СЃС‚РІРµ РїСЂРѕС†РµСЃСЃР°
+          // РјРµР¶РґСѓ remove Рё Р·Р°РїРёСЃСЊСЋ РєР°СЂС‚РѕС‡РєР° С‚РµСЂСЏР»Р°СЃСЊ Р±С‹).
+          await chatMessages(uuid);
         }
         prefs!.remove(key);
       }
@@ -1162,6 +1168,11 @@ class _MainAppState extends State<MainApp> {
                               final split = splitThinking(text);
                               thinking = split.thinking;
                               text = split.answer;
+                            }
+                            if (p0.author != user) {
+                              // СЃС‚Р°СЂС‹Рµ СЃРѕРѕР±С‰РµРЅРёСЏ РјРѕРіР»Рё СЃРѕС…СЂР°РЅРёС‚СЊ <state>
+                              // РїСЂСЏРјРѕ РІ С‚РµРєСЃС‚Рµ вЂ” РІ С‡Р°С‚Рµ РµРіРѕ РЅРµ РїРѕРєР°Р·С‹РІР°РµРј
+                              text = stripState(text);
                             }
                             final bool streaming = p0.id == streamingMessageId;
                             final bool stillThinking =
@@ -1831,11 +1842,13 @@ class _MainAppState extends State<MainApp> {
             );
           },
         ),
-      ),
-      endDrawer: ChatCardDrawer(
-        refresh: (fn) {
-          if (mounted) setState(fn);
-        },
+        endDrawer: ChatCardDrawer(
+          // РїСЂРё СЃРјРµРЅРµ С‡Р°С‚Р° РїР°РЅРµР»СЊ РїРµСЂРµСЃРѕР·РґР°С‘С‚СЃСЏ Рё РїРѕРґС…РІР°С‚С‹РІР°РµС‚ РµРіРѕ РєР°СЂС‚РѕС‡РєСѓ
+          key: ValueKey(chatUuid),
+          refresh: (fn) {
+            if (mounted) setState(fn);
+          },
+        ),
       ),
     );
   }
@@ -1913,8 +1926,10 @@ class _ChatCardDrawerState extends State<ChatCardDrawer> {
                     onPressed: !hasChat
                         ? null
                         : () {
+                            final uuid = chatUuid;
+                            if (uuid == null) return;
                             selectionHaptic();
-                            setChatCard(chatUuid!, _cardController.text);
+                            setChatCard(uuid, _cardController.text);
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
                                 content: Text(l10n.chatCardSaved),
@@ -1934,14 +1949,20 @@ class _ChatCardDrawerState extends State<ChatCardDrawer> {
                     onPressed: !hasChat
                         ? null
                         : () async {
+                            final uuid = chatUuid;
+                            if (uuid == null) return;
+                            // РєРѕРЅС‚РµРєСЃС‚ СЌРєСЂР°РЅР°, Р° РЅРµ Р·Р°РєСЂС‹РІР°СЋС‰РµР№СЃСЏ РїР°РЅРµР»Рё
+                            final sheetContext = mainContext ?? context;
                             Navigator.of(context).pop();
                             final title = await prompt(
-                              context,
+                              sheetContext,
                               title: l10n.dialogEnterNewTitle,
-                              value: findChat(chatUuid)?.title ?? "",
-                              uuid: chatUuid,
+                              value: findChat(uuid)?.title ?? "",
+                              uuid: uuid,
                             );
-                            renameChat(chatUuid!, title);
+                            // С‡Р°С‚ РјРѕРіР»Рё СѓРґР°Р»РёС‚СЊ, РїРѕРєР° С€С‘Р» РґРёР°Р»РѕРі
+                            if (findChat(uuid) == null) return;
+                            renameChat(uuid, title);
                             widget.refresh(() {});
                           },
                     icon: const Icon(Icons.edit_rounded),
@@ -1953,12 +1974,15 @@ class _ChatCardDrawerState extends State<ChatCardDrawer> {
                   width: double.infinity,
                   child: OutlinedButton.icon(
                     onPressed: () {
+                      final uuid = chatUuid;
+                      final sheetContext = mainContext ?? context;
                       Navigator.of(context).pop();
                       if (!chatAllowed) return;
                       deleteChatDialog(
-                        context,
+                        sheetContext,
                         widget.refresh,
                         additionalCondition: messages.isNotEmpty,
+                        uuid: uuid,
                       );
                     },
                     icon: const Icon(Icons.delete_forever_rounded),
