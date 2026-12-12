@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_chat_types/flutter_chat_types.dart' as types;
 
 import '../main.dart';
+import 'chat_store.dart';
 import 'llm.dart';
 
 /// A complete <state>...</state> block carrying a JSON scene snapshot.
@@ -11,23 +12,37 @@ final RegExp _stateBlock = RegExp(
   caseSensitive: false,
 );
 
+/// What the scene snapshot tracks when the chat has no custom list.
+/// Users can change this per chat (RP panel > scene state parameters),
+/// because the interesting aspects depend on the RP: appearance,
+/// inventory, relationships, quest progress, ...
+const String defaultStateParams =
+    "location, time, characters' mood, characters' clothes, "
+    "interactions between characters, inventory, relationships";
+
+/// The tracked aspects of the current chat; the built-in list when unset.
+String chatStateParams() {
+  final custom = findChat(chatUuid)?.stateParams;
+  if (custom != null && custom.trim().isNotEmpty) return custom.trim();
+  return defaultStateParams;
+}
+
 /// Instruction appended to the system prompt while a character card is
 /// active, so the model keeps a hidden, up-to-date snapshot of the scene.
-const String stateInstruction =
-    '\n\nIMPORTANT: At the very end of EVERY reply, you MUST append a <state>...</state> block '
-    "containing a compact JSON object that snapshots the current scene "
-    "(location, time, characters' mood, characters' clothes, "
-    "interactions between characters, inventory, relationships). Keep the keys stable and update ONLY the "
+/// [params] lists the aspects to track (see [chatStateParams]).
+String stateInstructionFor(String params) =>
+    '\n\nIMPORTANT STATE RULE: At the very end of EVERY reply, you MUST append a <state>...</state> block '
+    'containing a compact JSON object that snapshots the current scene '
+    '($params). Keep the keys stable and update ONLY the '
     'values as the story progresses. If the current state is empty, create the initial '
     'snapshot from the scene so far. This block is HIDDEN from the user - '
     'never mention it in your reply.\n\n';
 
 /// Hidden side-request used by refreshSceneState to force a fresh snapshot.
-const String stateRefreshCommand =
+String stateRefreshCommandFor(String params) =>
     'Output your current scene state right now. Reply with ONLY a single '
     '<state>{...}</state> block containing a compact JSON object snapshot of '
-    "the current scene (location, time, characters' mood, characters' clothes, "
-    "interactions between characters, inventory, relationships). No prose, no explanation, nothing else.";
+    'the current scene ($params). No prose, no explanation, nothing else.';
 
 /// Whether the hidden scene snapshot is maintained. A card can be used for
 /// non-RP purposes too ("translator", "editor", ...), so the state machinery
@@ -120,6 +135,13 @@ void injectState(List<LlmMessage> history) {
     history.insert(
       lastUser,
       LlmMessage("system", "<state>\n${jsonEncode(state)}\n</state>"),
+    );
+
+    // Append reminder directly to the user's message
+    history[lastUser] = LlmMessage(
+      "user",
+      "${history[lastUser].content}\n\n[System Note: Do not forget IMPORTANT STATE RULE! "
+          "Do not forget information in <character_card>...</character_card> block.]",
     );
   }
 }

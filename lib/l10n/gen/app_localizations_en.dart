@@ -990,4 +990,70 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get rpStateRefreshFailed => 'Couldn\'t update scene state';
+
+  @override
+  String get rpStateUpdating => '*[updating scene state...]*';
+
+  @override
+  String get chatCards => 'RP cards';
+
+  @override
+  String get chatCardsHint => 'General rules, world and character descriptions — any number of cards. They override the global card for this chat.';
+
+  @override
+  String get chatCardsEmpty => 'No cards yet. The global card applies if set.';
+
+  @override
+  String get chatCardsNeedChat => 'Send the first message to create the chat, then add cards.';
+
+  @override
+  String get chatCardAdd => 'Add card';
+
+  @override
+  String get chatCardUntitled => 'Untitled card';
+
+  @override
+  String get chatCardTitle => 'Title';
+
+  @override
+  String get chatCardTitleHint => 'e.g. World rules, Alice, Bob';
+
+  @override
+  String get chatCardTextLabel => 'Card text';
+
+  @override
+  String get chatCardTextHint => 'Character description, world rules, writing style...';
+
+  @override
+  String get chatCardNewTitle => 'New card';
+
+  @override
+  String get chatCardEditTitle => 'Edit card';
+
+  @override
+  String get chatCardEdit => 'Edit card';
+
+  @override
+  String get chatCardDelete => 'Delete card';
+
+  @override
+  String get chatCardDeleteTitle => 'Delete this card?';
+
+  @override
+  String get chatCardDeleteDescription => 'Its text will no longer be sent to the model.';
+
+  @override
+  String get chatCardDeleted => 'Card deleted';
+
+  @override
+  String get rpStateParams => 'State parameters';
+
+  @override
+  String get rpStateParamsTitle => 'Scene state parameters';
+
+  @override
+  String get rpStateParamsHint => 'What the snapshot should track, comma-separated. Depends on the RP: appearance, inventory, relationships... Leave empty for the default list.';
+
+  @override
+  String get rpStateParamsSaved => 'State parameters saved';
 }

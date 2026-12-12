@@ -992,4 +992,70 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get rpStateRefreshFailed => 'Не удалось обновить состояние сцены';
+
+  @override
+  String get rpStateUpdating => '*[обновление состояния сцены...]*';
+
+  @override
+  String get chatCards => 'RP карточки';
+
+  @override
+  String get chatCardsHint => 'Общие правила, описания мира и персонажей — любое количество карточек. Они переопределяют глобальную карточку для этого чата.';
+
+  @override
+  String get chatCardsEmpty => 'Карточек пока нет. Если задана глобальная карточка, применяется она.';
+
+  @override
+  String get chatCardsNeedChat => 'Отправьте первое сообщение, чтобы создать чат, затем добавляйте карточки.';
+
+  @override
+  String get chatCardAdd => 'Добавить карточку';
+
+  @override
+  String get chatCardUntitled => 'Карточка без названия';
+
+  @override
+  String get chatCardTitle => 'Название';
+
+  @override
+  String get chatCardTitleHint => 'например: Правила мира, Алиса, Борис';
+
+  @override
+  String get chatCardTextLabel => 'Текст карточки';
+
+  @override
+  String get chatCardTextHint => 'Описание персонажа, правила мира, стиль повествования...';
+
+  @override
+  String get chatCardNewTitle => 'Новая карточка';
+
+  @override
+  String get chatCardEditTitle => 'Редактирование карточки';
+
+  @override
+  String get chatCardEdit => 'Редактировать карточку';
+
+  @override
+  String get chatCardDelete => 'Удалить карточку';
+
+  @override
+  String get chatCardDeleteTitle => 'Удалить эту карточку?';
+
+  @override
+  String get chatCardDeleteDescription => 'Её текст больше не будет отправляться модели.';
+
+  @override
+  String get chatCardDeleted => 'Карточка удалена';
+
+  @override
+  String get rpStateParams => 'Параметры состояния';
+
+  @override
+  String get rpStateParamsTitle => 'Параметры состояния сцены';
+
+  @override
+  String get rpStateParamsHint => 'Что отслеживать в снимке сцены, через запятую. Зависит от конкретного RP: внешность героев, инвентарь, отношения... Пустое поле — список по умолчанию.';
+
+  @override
+  String get rpStateParamsSaved => 'Параметры состояния сохранены';
 }

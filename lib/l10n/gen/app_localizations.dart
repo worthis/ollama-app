@@ -1940,6 +1940,138 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t update scene state'**
   String get rpStateRefreshFailed;
+
+  /// No description provided for @rpStateUpdating.
+  ///
+  /// In en, this message translates to:
+  /// **'*[updating scene state...]*'**
+  String get rpStateUpdating;
+
+  /// No description provided for @chatCards.
+  ///
+  /// In en, this message translates to:
+  /// **'RP cards'**
+  String get chatCards;
+
+  /// No description provided for @chatCardsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'General rules, world and character descriptions — any number of cards. They override the global card for this chat.'**
+  String get chatCardsHint;
+
+  /// No description provided for @chatCardsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No cards yet. The global card applies if set.'**
+  String get chatCardsEmpty;
+
+  /// No description provided for @chatCardsNeedChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Send the first message to create the chat, then add cards.'**
+  String get chatCardsNeedChat;
+
+  /// No description provided for @chatCardAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add card'**
+  String get chatCardAdd;
+
+  /// No description provided for @chatCardUntitled.
+  ///
+  /// In en, this message translates to:
+  /// **'Untitled card'**
+  String get chatCardUntitled;
+
+  /// No description provided for @chatCardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Title'**
+  String get chatCardTitle;
+
+  /// No description provided for @chatCardTitleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. World rules, Alice, Bob'**
+  String get chatCardTitleHint;
+
+  /// No description provided for @chatCardTextLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Card text'**
+  String get chatCardTextLabel;
+
+  /// No description provided for @chatCardTextHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Character description, world rules, writing style...'**
+  String get chatCardTextHint;
+
+  /// No description provided for @chatCardNewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New card'**
+  String get chatCardNewTitle;
+
+  /// No description provided for @chatCardEditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit card'**
+  String get chatCardEditTitle;
+
+  /// No description provided for @chatCardEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit card'**
+  String get chatCardEdit;
+
+  /// No description provided for @chatCardDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete card'**
+  String get chatCardDelete;
+
+  /// No description provided for @chatCardDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this card?'**
+  String get chatCardDeleteTitle;
+
+  /// No description provided for @chatCardDeleteDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Its text will no longer be sent to the model.'**
+  String get chatCardDeleteDescription;
+
+  /// No description provided for @chatCardDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Card deleted'**
+  String get chatCardDeleted;
+
+  /// No description provided for @rpStateParams.
+  ///
+  /// In en, this message translates to:
+  /// **'State parameters'**
+  String get rpStateParams;
+
+  /// No description provided for @rpStateParamsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Scene state parameters'**
+  String get rpStateParamsTitle;
+
+  /// No description provided for @rpStateParamsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'What the snapshot should track, comma-separated. Depends on the RP: appearance, inventory, relationships... Leave empty for the default list.'**
+  String get rpStateParamsHint;
+
+  /// No description provided for @rpStateParamsSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'State parameters saved'**
+  String get rpStateParamsSaved;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

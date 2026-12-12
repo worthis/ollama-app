@@ -39,7 +39,20 @@ class ChatInfo {
   String? model;
   String? provider;
   String? system;
+
+  /// Legacy single character card. Kept in sync with [cards] (the combined
+  /// text of all cards) so exports stay readable by older app versions.
   String? card;
+
+  /// RP cards of this chat: a JSON list of {id, title, text} objects.
+  /// Null = no cards stored; a non-empty [card] then serves as the single
+  /// legacy card (see rp_cards.dart).
+  String? cards;
+
+  /// What the hidden scene-state snapshot should track, as a free-form
+  /// list for the state prompt ("location, inventory, ..."). Null = the
+  /// built-in default list (rp_state.dart).
+  String? stateParams;
   int createdAt;
   int updatedAt;
 
@@ -50,6 +63,8 @@ class ChatInfo {
       this.provider,
       this.system,
       this.card,
+      this.cards,
+      this.stateParams,
       int? createdAt,
       int? updatedAt})
       : createdAt = createdAt ?? DateTime.now().millisecondsSinceEpoch,
@@ -62,6 +77,8 @@ class ChatInfo {
       provider: map["provider"]?.toString(),
       system: map["system"]?.toString(),
       card: map["card"]?.toString(),
+      cards: map["cards"]?.toString(),
+      stateParams: map["state_params"]?.toString(),
       createdAt: _int(map["created_at"]),
       updatedAt: _int(map["updated_at"]));
 
@@ -72,6 +89,8 @@ class ChatInfo {
         "provider": provider,
         "system": system,
         "card": card,
+        "cards": cards,
+        "state_params": stateParams,
         "created_at": createdAt,
         "updated_at": updatedAt
       };
@@ -161,7 +180,7 @@ class _SqliteBackend implements _Backend {
     final db = await factory.openDatabase(
         "${directory.path}${Platform.pathSeparator}chats.db",
         options: OpenDatabaseOptions(
-            version: 2,
+            version: 3,
             onCreate: (db, version) async {
               await db.execute("""
                 CREATE TABLE chats (
@@ -171,6 +190,8 @@ class _SqliteBackend implements _Backend {
                   provider TEXT,
                   system TEXT,
                   card TEXT,
+                  cards TEXT,
+                  state_params TEXT,
                   created_at INTEGER NOT NULL,
                   updated_at INTEGER NOT NULL)""");
               await db.execute("""
@@ -192,6 +213,10 @@ class _SqliteBackend implements _Backend {
             onUpgrade: (db, oldVersion, newVersion) async {
               if (oldVersion < 2) {
                 await _addColumn(db, "chats", "card", "TEXT");
+              }
+              if (oldVersion < 3) {
+                await _addColumn(db, "chats", "cards", "TEXT");
+                await _addColumn(db, "chats", "state_params", "TEXT");
               }
             }));
     final attachments =
@@ -572,6 +597,29 @@ void setChatCard(String uuid, String? card) {
   _enqueue((b) => b.putChat(chat));
 }
 
+/// Sets the per-chat RP cards ([cards] is a JSON list, see rp_cards.dart).
+/// [legacyCard] is the combined text of all cards, kept in the old `card`
+/// field so older app versions and exports still see the character.
+/// Both null or empty = no cards, the global card applies.
+void setChatCards(String uuid, String? cards, String? legacyCard) {
+  final chat = findChat(uuid);
+  if (chat == null) return;
+  chat.cards = (cards == null || cards.trim().isEmpty) ? null : cards;
+  chat.card =
+      (legacyCard == null || legacyCard.trim().isEmpty) ? null : legacyCard;
+  _enqueue((b) => b.putChat(chat));
+}
+
+/// Sets what the scene-state snapshot of this chat should track.
+/// Null or empty = the built-in default list (rp_state.dart).
+void setChatStateParams(String uuid, String? params) {
+  final chat = findChat(uuid);
+  if (chat == null) return;
+  chat.stateParams =
+      (params == null || params.trim().isEmpty) ? null : params.trim();
+  _enqueue((b) => b.putChat(chat));
+}
+
 /// Deletes chat [uuid]. With [keepFiles] its images and files stay on disk
 /// until [cleanUpChatFiles] or [sweepChatFiles] (an undo may need them).
 void removeChat(String uuid, {bool keepFiles = false}) {
@@ -643,6 +691,8 @@ Future<String> exportChats() async {
       "model": chat.model,
       "provider": chat.provider,
       "card": chat.card,
+      if (chat.cards != null) "cards": chat.cards,
+      if (chat.stateParams != null) "stateParams": chat.stateParams,
       "createdAt": chat.createdAt,
       "updatedAt": chat.updatedAt,
       "messages": jsonEncode([
@@ -754,6 +804,8 @@ Future<int> _import(List items, {required bool replace}) async {
           provider: chat["provider"]?.toString(),
           system: system,
           card: chat["card"]?.toString(),
+          cards: chat["cards"]?.toString(),
+          stateParams: chat["stateParams"]?.toString(),
           createdAt: _int(chat["createdAt"]) ?? updated,
           updatedAt: updated),
       messages

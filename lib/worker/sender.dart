@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 
 import 'rp_state.dart';
+import 'rp_cards.dart';
 import 'chat_store.dart';
 import 'composer.dart';
 import 'haptic.dart';
@@ -22,11 +23,12 @@ import 'package:flutter_chat_types/flutter_chat_types.dart' as types;
 /// Id of the assistant message that is currently streaming, if any.
 String? streamingMessageId;
 
-/// The character card that applies to the current chat: the chat's own
-/// card overrides the global one. Returns null when neither is set.
+/// The character card that applies to the current chat: the combined text
+/// of the chat's own RP cards overrides the global one. Returns null when
+/// neither is set.
 String? activeCard() {
-  final chatCard = findChat(chatUuid)?.card;
-  if (chatCard != null && chatCard.trim().isNotEmpty) return chatCard;
+  final chatCard = combinedCardText(chatCards(chatUuid));
+  if (chatCard != null) return chatCard;
   final globalCard = prefs?.getString("globalCharacterCard");
   if (globalCard != null && globalCard.trim().isNotEmpty) return globalCard;
   return null;
@@ -53,8 +55,12 @@ String systemPrompt([String? addToSystem]) {
   }
 
   // RP mode: keep a hidden, up-to-date scene snapshot alongside the card.
-  // Can be switched off for non-RP cards (Settings > Behavior).
-  if (rpStateEnabled) parts.add(stateInstruction);
+  // Only while a card is active - a plain assistant chat must not be told
+  // to emit <state> blocks. Can be switched off for non-RP cards
+  // (Settings > Behavior). The tracked aspects are editable per chat.
+  if (card != null && rpStateEnabled) {
+    parts.add(stateInstructionFor(chatStateParams()));
+  }
 
   if (addToSystem != null && addToSystem.trim().isNotEmpty) {
     parts.add(addToSystem);
@@ -474,6 +480,7 @@ Future<String> send(String value, BuildContext context, Function setState,
 Future<void> regenerateLast(BuildContext context, Function setState) async {
   selectionHaptic();
   final messenger = ScaffoldMessenger.of(context);
+  final stateUpdatingText = AppLocalizations.of(context)!.rpStateUpdating;
   if (!chatAllowed || model == null || chatUuid == null) return;
   if (modelServer == null) return;
   final a =
@@ -509,10 +516,6 @@ Future<void> regenerateLast(BuildContext context, Function setState) async {
     final split = splitThinking(raw);
     final stateSplit = splitState(split.answer, streaming: streaming);
     text = stateSplit.answer;
-
-    if (streaming && raw.contains('<state>') && !raw.contains('</state>')) {
-      text = text + '\n\n*[обновление состояния сцены...]*';
-    }
 
     if (stateSplit.state != null) latestState = stateSplit.state;
     thinking = [fieldThinking.trim(), split.thinking]
@@ -644,7 +647,10 @@ Future<void> refreshSceneState(BuildContext context, Function setState) async {
     final history = await getHistory();
     final resp = await chatComplete(
       model: model!,
-      messages: [...history, LlmMessage("user", stateRefreshCommand)],
+      messages: [
+        ...history,
+        LlmMessage("user", stateRefreshCommandFor(chatStateParams()))
+      ],
     );
     final st = splitState(resp).state ?? parseState(resp);
     if (st != null && st.isNotEmpty && applyStateEdit(st)) {
