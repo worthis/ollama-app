@@ -14,25 +14,30 @@ final RegExp _stateBlock = RegExp(
 /// Instruction appended to the system prompt while a character card is
 /// active, so the model keeps a hidden, up-to-date snapshot of the scene.
 const String stateInstruction =
-    'At the very end of every reply, append a <state>...</state> block '
+    '\n\nIMPORTANT: At the very end of EVERY reply, you MUST append a <state>...</state> block '
     "containing a compact JSON object that snapshots the current scene "
-    "(for example: location, time, characters' mood, characters' clothes, "
-    "characters' interactions, inventory, relationships). Keep the keys stable and update only the "
+    "(location, time, characters' mood, characters' clothes, "
+    "interactions between characters, inventory, relationships). Keep the keys stable and update ONLY the "
     'values as the story progresses. If the current state is empty, create the initial '
-    'snapshot from the scene so far. This block is hidden from the user; '
-    'never mention it in the reply itself.';
+    'snapshot from the scene so far. This block is HIDDEN from the user - '
+    'never mention it in your reply.\n\n';
 
 /// Hidden side-request used by refreshSceneState to force a fresh snapshot.
 const String stateRefreshCommand =
     'Output your current scene state right now. Reply with ONLY a single '
     '<state>{...}</state> block containing a compact JSON object snapshot of '
-    "the current scene (for example: location, time, characters' mood, characters' clothes, "
-    "characters' interactions, inventory, relationships). No prose, no explanation, nothing else.";
+    "the current scene (location, time, characters' mood, characters' clothes, "
+    "interactions between characters, inventory, relationships). No prose, no explanation, nothing else.";
 
 /// Whether the hidden scene snapshot is maintained. A card can be used for
 /// non-RP purposes too ("translator", "editor", ...), so the state machinery
 /// can be switched off in Settings > Behavior (prefs key "rpStateEnabled").
 bool get rpStateEnabled => prefs?.getBool("rpStateEnabled") ?? true;
+
+/// Обновляет ValueNotifier с текущим состоянием
+void updateRpStateNotifier() {
+  rpStateNotifier.value = currentState();
+}
 
 /// Splits a raw answer into the visible text and an optional state snapshot.
 ///
@@ -99,6 +104,7 @@ void attachState(String messageId, Map<String, dynamic> state) {
   final m = messages[i];
   if (m is! types.TextMessage) return;
   messages[i] = m.copyWith(metadata: {...?m.metadata, "state": state});
+  updateRpStateNotifier();
 }
 
 /// Injects the current state into the history before the last user message,
@@ -147,6 +153,7 @@ void resetState() {
       messages[i] = m.copyWith(metadata: meta.isEmpty ? null : meta);
     }
   }
+  updateRpStateNotifier();
 }
 
 /// Pretty-printed current snapshot for the viewer ("" when none).

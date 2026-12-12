@@ -442,6 +442,7 @@ Future<String> send(String value, BuildContext context, Function setState,
   showAnswer(done: true, stopped: cancelled || error != null);
   if (latestState != null) attachState(newId, latestState!);
   collapseThinkingBlock(newId);
+  updateRpStateNotifier();
   if (onStream != null) onStream(text, true);
   saveChat(uuid, setState);
   setState(() {});
@@ -508,6 +509,11 @@ Future<void> regenerateLast(BuildContext context, Function setState) async {
     final split = splitThinking(raw);
     final stateSplit = splitState(split.answer, streaming: streaming);
     text = stateSplit.answer;
+
+    if (streaming && raw.contains('<state>') && !raw.contains('</state>')) {
+      text = text + '\n\n*[обновление состояния сцены...]*';
+    }
+
     if (stateSplit.state != null) latestState = stateSplit.state;
     thinking = [fieldThinking.trim(), split.thinking]
         .where((t) => t.isNotEmpty)
