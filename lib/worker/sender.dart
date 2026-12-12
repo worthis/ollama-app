@@ -50,10 +50,11 @@ String systemPrompt([String? addToSystem]) {
   // so a character keeps working with "use system prompt" disabled.
   if (card != null) {
     parts.add("<character_card>\n$card\n</character_card>");
-    // RP mode: keep a hidden, up-to-date scene snapshot alongside the card.
-    // Can be switched off for non-RP cards (Settings > Behavior).
-    if (rpStateEnabled) parts.add(stateInstruction);
   }
+
+  // RP mode: keep a hidden, up-to-date scene snapshot alongside the card.
+  // Can be switched off for non-RP cards (Settings > Behavior).
+  if (rpStateEnabled) parts.add(stateInstruction);
 
   if (addToSystem != null && addToSystem.trim().isNotEmpty) {
     parts.add(addToSystem);
@@ -613,5 +614,47 @@ Future<void> regenerateLast(BuildContext context, Function setState) async {
         content: Text(error),
         duration: const Duration(seconds: 8),
         showCloseIcon: true));
+  }
+}
+
+/// Forces a fresh scene snapshot via a hidden side request - nothing is added
+/// to the chat. Asks the model to emit one <state>{...}</state> block for the
+/// current scene and stores it, replacing the previous snapshot. On failure
+/// the previous snapshot is kept.
+Future<void> refreshSceneState(BuildContext context, Function setState) async {
+  selectionHaptic();
+  final messenger = ScaffoldMessenger.of(context);
+  final l10n = AppLocalizations.of(context)!;
+  if (!chatAllowed || model == null || chatUuid == null) return;
+  if (!hasStateCarrier) {
+    messenger.showSnackBar(SnackBar(
+        content: Text(l10n.rpStateRefreshFailed), showCloseIcon: true));
+    return;
+  }
+  final uuid = chatUuid!;
+  chatAllowed = false;
+  setState(() {});
+  try {
+    final history = await getHistory();
+    final resp = await chatComplete(
+      model: model!,
+      messages: [...history, LlmMessage("user", stateRefreshCommand)],
+    );
+    final st = splitState(resp).state ?? parseState(resp);
+    if (st != null && st.isNotEmpty && applyStateEdit(st)) {
+      saveChat(uuid, setState);
+      setState(() {});
+      messenger.showSnackBar(SnackBar(
+          content: Text(l10n.rpStateRefreshDone), showCloseIcon: true));
+    } else {
+      messenger.showSnackBar(SnackBar(
+          content: Text(l10n.rpStateRefreshFailed), showCloseIcon: true));
+    }
+  } catch (e) {
+    messenger.showSnackBar(
+        SnackBar(content: Text(e.toString()), showCloseIcon: true));
+  } finally {
+    chatAllowed = true;
+    setState(() {});
   }
 }

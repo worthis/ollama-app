@@ -16,11 +16,18 @@ final RegExp _stateBlock = RegExp(
 const String stateInstruction =
     'At the very end of every reply, append a <state>...</state> block '
     "containing a compact JSON object that snapshots the current scene "
-    "(for example: location, time, characters' mood, characters' clothes, inventory, "
-    'relationships, interactions). Keep the keys stable and update only the values as the '
-    'story progresses. If the current state is empty, create the initial '
+    "(for example: location, time, characters' mood, characters' clothes, "
+    "characters' interactions, inventory, relationships). Keep the keys stable and update only the "
+    'values as the story progresses. If the current state is empty, create the initial '
     'snapshot from the scene so far. This block is hidden from the user; '
     'never mention it in the reply itself.';
+
+/// Hidden side-request used by refreshSceneState to force a fresh snapshot.
+const String stateRefreshCommand =
+    'Output your current scene state right now. Reply with ONLY a single '
+    '<state>{...}</state> block containing a compact JSON object snapshot of '
+    "the current scene (for example: location, time, characters' mood, characters' clothes, "
+    "characters' interactions, inventory, relationships). No prose, no explanation, nothing else.";
 
 /// Whether the hidden scene snapshot is maintained. A card can be used for
 /// non-RP purposes too ("translator", "editor", ...), so the state machinery

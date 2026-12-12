@@ -874,10 +874,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get modelPickerPullTarget => 'Download onto which server?';
 
   @override
-  String get settingsGlobalCard => 'Global character/world card';
+  String get settingsGlobalCard => 'Global RP card';
 
   @override
-  String get settingsGlobalCardHint => 'Description of character, setting or world rules. Applied to all chats.';
+  String get settingsGlobalCardHint => 'Description of character, setting or world rules. Applies to all chats unless specified for a particular chat.';
 
   @override
   String get settingsGlobalCardEmpty => 'Not set';
@@ -980,4 +980,13 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get rpStateToggleDescription => 'The model keeps a hidden <state> JSON snapshot of the scene and updates it with every reply. Turn off for non-RP chats with a card.';
+
+  @override
+  String get rpStateRefresh => 'Refresh scene state';
+
+  @override
+  String get rpStateRefreshDone => 'Scene state updated';
+
+  @override
+  String get rpStateRefreshFailed => 'Couldn\'t update scene state';
 }

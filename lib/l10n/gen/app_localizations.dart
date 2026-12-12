@@ -1710,13 +1710,13 @@ abstract class AppLocalizations {
   /// No description provided for @settingsGlobalCard.
   ///
   /// In en, this message translates to:
-  /// **'Global character/world card'**
+  /// **'Global RP card'**
   String get settingsGlobalCard;
 
   /// No description provided for @settingsGlobalCardHint.
   ///
   /// In en, this message translates to:
-  /// **'Description of character, setting or world rules. Applied to all chats.'**
+  /// **'Description of character, setting or world rules. Applies to all chats unless specified for a particular chat.'**
   String get settingsGlobalCardHint;
 
   /// No description provided for @settingsGlobalCardEmpty.
@@ -1922,6 +1922,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The model keeps a hidden <state> JSON snapshot of the scene and updates it with every reply. Turn off for non-RP chats with a card.'**
   String get rpStateToggleDescription;
+
+  /// No description provided for @rpStateRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh scene state'**
+  String get rpStateRefresh;
+
+  /// No description provided for @rpStateRefreshDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Scene state updated'**
+  String get rpStateRefreshDone;
+
+  /// No description provided for @rpStateRefreshFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t update scene state'**
+  String get rpStateRefreshFailed;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

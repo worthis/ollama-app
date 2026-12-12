@@ -155,7 +155,10 @@
     "rpStateResetDone",
     "rpRegenerate",
     "rpStateToggle",
-    "rpStateToggleDescription"
+    "rpStateToggleDescription",
+    "rpStateRefresh",
+    "rpStateRefreshDone",
+    "rpStateRefreshFailed"
   ],
 
   "fa": [
@@ -314,7 +317,10 @@
     "rpStateResetDone",
     "rpRegenerate",
     "rpStateToggle",
-    "rpStateToggleDescription"
+    "rpStateToggleDescription",
+    "rpStateRefresh",
+    "rpStateRefreshDone",
+    "rpStateRefreshFailed"
   ],
 
   "it": [
@@ -473,7 +479,10 @@
     "rpStateResetDone",
     "rpRegenerate",
     "rpStateToggle",
-    "rpStateToggleDescription"
+    "rpStateToggleDescription",
+    "rpStateRefresh",
+    "rpStateRefreshDone",
+    "rpStateRefreshFailed"
   ],
 
   "tr": [
@@ -632,7 +641,10 @@
     "rpStateResetDone",
     "rpRegenerate",
     "rpStateToggle",
-    "rpStateToggleDescription"
+    "rpStateToggleDescription",
+    "rpStateRefresh",
+    "rpStateRefreshDone",
+    "rpStateRefreshFailed"
   ],
 
   "zh": [
@@ -791,6 +803,9 @@
     "rpStateResetDone",
     "rpRegenerate",
     "rpStateToggle",
-    "rpStateToggleDescription"
+    "rpStateToggleDescription",
+    "rpStateRefresh",
+    "rpStateRefreshDone",
+    "rpStateRefreshFailed"
   ]
 }

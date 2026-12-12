@@ -877,10 +877,10 @@ class AppLocalizationsRu extends AppLocalizations {
   String get modelPickerPullTarget => 'Целевая модель';
 
   @override
-  String get settingsGlobalCard => 'Глобальная карточка персонажа/мира';
+  String get settingsGlobalCard => 'Глобальная RP карточка';
 
   @override
-  String get settingsGlobalCardHint => 'Описание персонажа, сеттинга или правил мира. Применяется ко всем чатам.';
+  String get settingsGlobalCardHint => 'Описание персонажа, сеттинга или правил мира. Применяется ко всем чатам, если не задана в чате.';
 
   @override
   String get settingsGlobalCardEmpty => 'Не задана';
@@ -983,4 +983,13 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get rpStateToggleDescription => 'Модель ведёт скрытый JSON-снимок сцены <state> и обновляет его в каждом ответе. Выключите для обычных чатов с карточкой.';
+
+  @override
+  String get rpStateRefresh => 'Обновить состояние сцены';
+
+  @override
+  String get rpStateRefreshDone => 'Состояние сцены обновлено';
+
+  @override
+  String get rpStateRefreshFailed => 'Не удалось обновить состояние сцены';
 }

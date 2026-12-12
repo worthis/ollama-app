@@ -1363,5 +1363,8 @@
     "rpStateResetDone": "State reset",
     "rpRegenerate": "Regenerate",
     "rpStateToggle": "Scene state (RP)",
-    "rpStateToggleDescription": "The model keeps a hidden <state> JSON snapshot of the scene and updates it with every reply. Turn off for non-RP chats with a card."
+    "rpStateToggleDescription": "The model keeps a hidden <state> JSON snapshot of the scene and updates it with every reply. Turn off for non-RP chats with a card.",
+    "rpStateRefresh": "Refresh scene state",
+    "rpStateRefreshDone": "Scene state updated",
+    "rpStateRefreshFailed": "Couldn't update scene state"
 }

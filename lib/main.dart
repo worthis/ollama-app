@@ -2156,24 +2156,14 @@ class _ChatCardDrawerState extends State<ChatCardDrawer> {
                       const SizedBox(width: 8),
                       Expanded(
                         child: OutlinedButton.icon(
-                          onPressed: currentState() == null
+                          onPressed: !hasStateCarrier || !chatAllowed
                               ? null
                               : () {
-                                  final uuid = chatUuid;
-                                  if (uuid == null) return;
-                                  resetState();
-                                  saveChat(uuid, widget.refresh);
-                                  if (mounted) setState(() {});
-                                  widget.refresh(() {});
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(
-                                      content: Text(l10n.rpStateResetDone),
-                                      showCloseIcon: true,
-                                    ),
-                                  );
+                                  refreshSceneState(
+                                      mainContext ?? context, widget.refresh);
                                 },
-                          icon: const Icon(Icons.restart_alt_rounded),
-                          label: Text(l10n.rpStateReset),
+                          icon: const Icon(Icons.autorenew_rounded),
+                          label: Text(l10n.rpStateRefresh),
                         ),
                       ),
                     ],
