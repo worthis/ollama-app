@@ -5,7 +5,6 @@
 // API proxies, ...). Both paths stream, support cancellation, and use two
 // separate timeouts: a generous one for the first response (a large model
 // may need a while to load into VRAM) and a shorter one between chunks.
-
 import 'dart:async';
 import 'dart:convert';
 
@@ -67,9 +66,9 @@ class LlmDelta {
 
   /// Token counts and timings the server reported, usually with the last
   /// chunk. Keys: promptTokens, cachedTokens, tokens, reasoningTokens,
-  /// promptMs, genMs,
-  /// loadMs, serverMs, doneReason (all optional).
+  /// promptMs, genMs, loadMs, serverMs, doneReason (all optional).
   final Map<String, dynamic>? usage;
+
   const LlmDelta({this.content = "", this.thinking = "", this.usage});
 }
 
@@ -108,7 +107,9 @@ Map<String, dynamic>? openAiUsage(Map json) {
   final promptDetails = usage["prompt_tokens_details"] is Map
       ? usage["prompt_tokens_details"] as Map
       : const {};
+
   num? n(Object? value) => value is num ? value : null;
+
   final result = <String, dynamic>{
     if (n(usage["prompt_tokens"] ?? timings["prompt_n"]) != null)
       "promptTokens": n(usage["prompt_tokens"] ?? timings["prompt_n"])!.toInt(),
@@ -132,6 +133,7 @@ Map<String, dynamic>? openAiUsage(Map json) {
 class LlmException implements Exception {
   final String message;
   const LlmException(this.message);
+
   @override
   String toString() => message;
 }
@@ -182,6 +184,12 @@ bool get generationCancelled => _cancelRequested;
 // ---------------------------------------------------------------------------
 // chat
 
+/// Some OpenAI-compatible servers reject stream_options or the extra sampling
+/// parameters. Remember this per server, so one strict server doesn't change
+/// the requests sent to the others.
+final Map<String, bool> _streamUsageOk = {};
+final Map<String, bool> _extraSamplingOk = {};
+
 /// Streams the answer for [messages]. Throws [LlmException] with a readable
 /// message on failure. When [cancelGeneration] is called the stream simply
 /// ends; check [generationCancelled] to tell the difference.
@@ -189,10 +197,6 @@ bool get generationCancelled => _cancelRequested;
 /// Only a [cancellable] request is stopped by [cancelGeneration]; background
 /// requests (titles, punctuation) leave the cancellation state alone so they
 /// can't interfere with the answer that is currently streaming.
-// Whether OpenAI-compatible servers are asked to report token usage.
-bool _streamUsage = true;
-bool _extraSampling = true;
-
 Stream<LlmDelta> chatStream({
   required String model,
   required List<LlmMessage> messages,
@@ -207,6 +211,7 @@ Stream<LlmDelta> chatStream({
         ? "No server is configured. Add one in the settings."
         : "The server of this model was removed. Pick another model.");
   }
+
   final client = http.Client();
   if (cancellable) {
     _cancelRequested = false;
@@ -219,6 +224,8 @@ Stream<LlmDelta> chatStream({
   }
 
   final bool openAi = !server.isOllama;
+  final bool usageOk = _streamUsageOk[server.id] ?? true;
+  final bool samplingOk = _extraSamplingOk[server.id] ?? true;
   final Uri uri;
   final Map<String, String> headers = server.requestHeaders;
   final Map<String, dynamic> body;
@@ -229,18 +236,20 @@ Stream<LlmDelta> chatStream({
       "model": model,
       "stream": true,
       if (options != null) ...{
-        if (options["temperature"] != null) "temperature": options["temperature"],
+        if (options["temperature"] != null)
+          "temperature": options["temperature"],
         if (options["top_p"] != null) "top_p": options["top_p"],
-        if (_extraSampling) ...{
+        if (samplingOk) ...{
           if (options["top_k"] != null) "top_k": options["top_k"],
           if (options["min_p"] != null) "min_p": options["min_p"],
           if (options["repeat_penalty"] != null) ...{
             "repetition_penalty": options["repeat_penalty"], // vLLM
-            "repeat_penalty": options["repeat_penalty"],     // llama.cpp / LM Studio
+            "repeat_penalty":
+                options["repeat_penalty"], // llama.cpp / LM Studio
           },
         },
       },
-      if (_streamUsage) "stream_options": {"include_usage": true},
+      if (usageOk) "stream_options": {"include_usage": true},
       "messages": messages.map(_toOpenAiMessage).toList(),
     };
   } else {
@@ -286,22 +295,32 @@ Stream<LlmDelta> chatStream({
       text = await response.stream.bytesToString().timeout(idleTimeout);
     } catch (_) {}
     release();
-    // a few servers reject stream_options or options; ask them without it from now on
+
+    // a few servers reject stream_options or extra sampling; ask them
+    // without it from now on (remembered for this server only)
     if (openAi && response.statusCode == 400) {
-      if (_streamUsage && text.contains("stream_options")) {
-        _streamUsage = false;
+      if (usageOk && text.contains("stream_options")) {
+        _streamUsageOk[server.id] = false;
         yield* chatStream(
-            model: model, messages: messages, options: options,
-            provider: provider, cancellable: cancellable);
+            model: model,
+            messages: messages,
+            options: options,
+            provider: provider,
+            cancellable: cancellable);
         return;
       }
-      if (_extraSampling &&
-          (text.contains("top_k") || text.contains("min_p") ||
-          text.contains("repetition_penalty") || text.contains("repeat_penalty"))) {
-        _extraSampling = false;
+      if (samplingOk &&
+          (text.contains("top_k") ||
+              text.contains("min_p") ||
+              text.contains("repetition_penalty") ||
+              text.contains("repeat_penalty"))) {
+        _extraSamplingOk[server.id] = false;
         yield* chatStream(
-            model: model, messages: messages, options: options,
-            provider: provider, cancellable: cancellable);
+            model: model,
+            messages: messages,
+            options: options,
+            provider: provider,
+            cancellable: cancellable);
         return;
       }
     }
@@ -334,9 +353,7 @@ Stream<LlmDelta> chatStream({
         if (choices is! List || choices.isEmpty) continue;
         final delta = (choices.first as Map)["delta"] as Map? ?? {};
         final content = delta["content"]?.toString() ?? "";
-        final thinking =
-            (delta["reasoning_content"] ?? delta["reasoning"])?.toString() ??
-                "";
+        final thinking = _reasoningText(delta);
         if (content.isNotEmpty || thinking.isNotEmpty) {
           yield LlmDelta(content: content, thinking: thinking);
         }
@@ -397,6 +414,22 @@ String _firstTimeoutMessage() =>
     "No response within ${firstResponseTimeout.inSeconds}s. If the model is "
     "large it may still be loading - try again, or raise the timeout "
     "multiplier in Settings > Interface.";
+
+/// Reasoning may arrive under different field names depending on the server;
+/// take the first non-empty one (an empty "reasoning_content" must not mask a
+/// non-empty "reasoning").
+String _reasoningText(Map delta) {
+  for (final key in const [
+    "reasoning_content",
+    "reasoning",
+    "reasoning_text",
+    "thinking"
+  ]) {
+    final value = delta[key]?.toString() ?? "";
+    if (value.isNotEmpty) return value;
+  }
+  return "";
+}
 
 Map<String, dynamic> _toOpenAiMessage(LlmMessage m) {
   if (m.images.isEmpty) return {"role": m.role, "content": m.content};

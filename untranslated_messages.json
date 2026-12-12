@@ -139,7 +139,12 @@
     "settingsRepeatPenaltyDescription",
     "settingsNumCtx",
     "settingsNumCtxDescription",
-    "settingsParamsReset"
+    "settingsParamsReset",
+    "save",
+    "cancel",
+    "chatCard",
+    "chatCardHint",
+    "chatCardSaved"
   ],
 
   "fa": [
@@ -282,7 +287,12 @@
     "settingsRepeatPenaltyDescription",
     "settingsNumCtx",
     "settingsNumCtxDescription",
-    "settingsParamsReset"
+    "settingsParamsReset",
+    "save",
+    "cancel",
+    "chatCard",
+    "chatCardHint",
+    "chatCardSaved"
   ],
 
   "it": [
@@ -425,7 +435,12 @@
     "settingsRepeatPenaltyDescription",
     "settingsNumCtx",
     "settingsNumCtxDescription",
-    "settingsParamsReset"
+    "settingsParamsReset",
+    "save",
+    "cancel",
+    "chatCard",
+    "chatCardHint",
+    "chatCardSaved"
   ],
 
   "tr": [
@@ -568,7 +583,12 @@
     "settingsRepeatPenaltyDescription",
     "settingsNumCtx",
     "settingsNumCtxDescription",
-    "settingsParamsReset"
+    "settingsParamsReset",
+    "save",
+    "cancel",
+    "chatCard",
+    "chatCardHint",
+    "chatCardSaved"
   ],
 
   "zh": [
@@ -711,6 +731,11 @@
     "settingsRepeatPenaltyDescription",
     "settingsNumCtx",
     "settingsNumCtxDescription",
-    "settingsParamsReset"
+    "settingsParamsReset",
+    "save",
+    "cancel",
+    "chatCard",
+    "chatCardHint",
+    "chatCardSaved"
   ]
 }

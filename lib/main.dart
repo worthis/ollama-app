@@ -25,7 +25,6 @@ import 'worker/message_actions.dart';
 import 'worker/message_stats.dart';
 import 'worker/read_aloud.dart';
 import 'worker/thinking.dart';
-import 'worker/chat_card.dart';
 
 import 'package:shared_preferences/shared_preferences.dart';
 // ignore: depend_on_referenced_packages
@@ -212,8 +211,6 @@ class MainApp extends StatefulWidget {
 
 class _MainAppState extends State<MainApp> {
   int tipId = Random().nextInt(5);
-
-  final TextEditingController _chatCardController = TextEditingController();
 
   List<Widget> sidebar(BuildContext context, Function setState) {
     var padding = EdgeInsets.only(
@@ -788,6 +785,7 @@ class _MainAppState extends State<MainApp> {
                       context,
                       setState,
                       takeAction: false,
+                      uuid: chat.uuid,
                     );
                   },
                   onDismissed: (direction) {
@@ -882,6 +880,21 @@ class _MainAppState extends State<MainApp> {
         multimodal = prefs?.getBool("multimodal") ?? false;
       });
 
+      // Разовая миграция: карточки персонажа раньше хранились в отдельных
+      // prefs-ключах (chat_card_<uuid>). Переносим их в хранилище чатов,
+      // чтобы они экспортировались/импортировались и удалялись вместе с чатом.
+      for (final key in prefs!
+          .getKeys()
+          .where((k) => k.startsWith('chat_card_'))
+          .toList()) {
+        final uuid = key.substring('chat_card_'.length);
+        final card = prefs!.getString(key);
+        if (card != null && findChat(uuid) != null) {
+          setChatCard(uuid, card);
+        }
+        prefs!.remove(key);
+      }
+
       if (llmServers.isEmpty) {
         // ignore: use_build_context_synchronously
         ScaffoldMessenger.of(context).showSnackBar(
@@ -899,13 +912,6 @@ class _MainAppState extends State<MainApp> {
         updateDetectedOnStart = await checkUpdate(setState);
       }
     });
-
-    if (chatUuid != null) {
-      final card = getChatCard(chatUuid!);
-      if (card != null) {
-        _chatCardController.text = card;
-      }
-    }
   }
 
   @override
@@ -1826,94 +1832,144 @@ class _MainAppState extends State<MainApp> {
           },
         ),
       ),
-      endDrawer: Builder(builder: (context) {
-        final l10n = AppLocalizations.of(context)!;
-        // синхронизируем редактор с текущим чатом при открытии
-        chatCardController.text =
-            chatUuid != null ? (getChatCard(chatUuid!) ?? "") : "";
-        return NavigationDrawer(
-          children: [
-            SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      findChat(chatUuid)?.title ?? l10n.newChatTitle,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.headlineSmall,
-                    ),
-                    const SizedBox(height: 16),
-                    TextField(
-                      controller: chatCardController,
-                      keyboardType: TextInputType.multiline,
-                      maxLines: 8,
-                      minLines: 4,
-                      decoration: InputDecoration(
-                          labelText: l10n.chatCard,
-                          alignLabelWithHint: true,
-                          hintText: l10n.chatCardHint,
-                          border: const OutlineInputBorder()),
-                    ),
-                    const SizedBox(height: 8),
-                    SizedBox(
-                      width: double.infinity,
-                      child: FilledButton.icon(
-                        onPressed: () {
-                          selectionHaptic();
-                          if (chatUuid != null) {
-                            setChatCard(chatUuid!, chatCardController.text);
-                            ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      endDrawer: ChatCardDrawer(
+        refresh: (fn) {
+          if (mounted) setState(fn);
+        },
+      ),
+    );
+  }
+}
+
+/// Панель настроек чата (endDrawer): карточка персонажа, переименование и
+/// удаление чата. Вынесена в отдельный StatefulWidget, чтобы контроллер
+/// создавался при открытии панели и освобождался при закрытии, а введённый
+/// текст не сбрасывался на каждом rebuild во время стриминга ответа.
+class ChatCardDrawer extends StatefulWidget {
+  const ChatCardDrawer({super.key, required this.refresh});
+
+  /// setState родительского экрана — для обновления после переименования.
+  final void Function(void Function()) refresh;
+
+  @override
+  State<ChatCardDrawer> createState() => _ChatCardDrawerState();
+}
+
+class _ChatCardDrawerState extends State<ChatCardDrawer> {
+  late final TextEditingController _cardController;
+
+  @override
+  void initState() {
+    super.initState();
+    // Карточка хранится в самом чате (chat_store), а не в отдельном
+    // prefs-ключе: так она попадает в экспорт/импорт и удаляется вместе
+    // с чатом.
+    _cardController =
+        TextEditingController(text: findChat(chatUuid)?.card ?? "");
+  }
+
+  @override
+  void dispose() {
+    _cardController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final hasChat = chatUuid != null;
+    return NavigationDrawer(
+      children: [
+        SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  findChat(chatUuid)?.title ?? l10n.newChatTitle,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.headlineSmall,
+                ),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: _cardController,
+                  enabled: hasChat,
+                  keyboardType: TextInputType.multiline,
+                  maxLines: 8,
+                  minLines: 4,
+                  decoration: InputDecoration(
+                    labelText: l10n.chatCard,
+                    alignLabelWithHint: true,
+                    hintText: l10n.chatCardHint,
+                    border: const OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    onPressed: !hasChat
+                        ? null
+                        : () {
+                            selectionHaptic();
+                            setChatCard(chatUuid!, _cardController.text);
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
                                 content: Text(l10n.chatCardSaved),
-                                showCloseIcon: true));
-                          }
-                          Navigator.of(context).pop();
-                        },
-                        icon: const Icon(Icons.save_rounded),
-                        label: Text(l10n.save),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    SizedBox(
-                      width: double.infinity,
-                      child: OutlinedButton.icon(
-                        onPressed: () async {
-                          Navigator.of(context).pop();
-                          if (chatUuid == null) return;
-                          final title = await prompt(context,
+                                showCloseIcon: true,
+                              ),
+                            );
+                            Navigator.of(context).pop();
+                          },
+                    icon: const Icon(Icons.save_rounded),
+                    label: Text(l10n.save),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    onPressed: !hasChat
+                        ? null
+                        : () async {
+                            Navigator.of(context).pop();
+                            final title = await prompt(
+                              context,
                               title: l10n.dialogEnterNewTitle,
                               value: findChat(chatUuid)?.title ?? "",
-                              uuid: chatUuid);
-                          renameChat(chatUuid!, title);
-                          setState(() {});
-                        },
-                        icon: const Icon(Icons.edit_rounded),
-                        label: Text(l10n.renameChat),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    SizedBox(
-                      width: double.infinity,
-                      child: OutlinedButton.icon(
-                        onPressed: () {
-                          Navigator.of(context).pop();
-                          if (!chatAllowed) return;
-                          deleteChatDialog(context, setState,
-                              additionalCondition: messages.isNotEmpty);
-                        },
-                        icon: const Icon(Icons.delete_forever_rounded),
-                        label: Text(l10n.deleteChat),
-                      ),
-                    ),
-                  ],
+                              uuid: chatUuid,
+                            );
+                            renameChat(chatUuid!, title);
+                            widget.refresh(() {});
+                          },
+                    icon: const Icon(Icons.edit_rounded),
+                    label: Text(l10n.renameChat),
+                  ),
                 ),
-              ),
+                const SizedBox(height: 8),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    onPressed: () {
+                      Navigator.of(context).pop();
+                      if (!chatAllowed) return;
+                      deleteChatDialog(
+                        context,
+                        widget.refresh,
+                        additionalCondition: messages.isNotEmpty,
+                      );
+                    },
+                    icon: const Icon(Icons.delete_forever_rounded),
+                    label: Text(l10n.deleteChat),
+                  ),
+                ),
+              ],
             ),
-          ],
-        );
-      }),
+          ),
+        ),
+      ],
     );
   }
 }

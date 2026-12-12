@@ -14,33 +14,47 @@ import 'package:flutter_chat_types/flutter_chat_types.dart' as types;
 
 import 'haptic.dart';
 
-final RegExp _openTag = RegExp(r"<(think|thinking|thought)>", caseSensitive: false);
+final RegExp _thinkBlock = RegExp(
+    r"<(think|thinking|thought)>([\s\S]*?)</\1>",
+    caseSensitive: false);
+final RegExp _thinkOpen =
+    RegExp(r"<(think|thinking|thought)>", caseSensitive: false);
+final RegExp _thinkClose =
+    RegExp(r"</(think|thinking|thought)>", caseSensitive: false);
 
-/// Splits inline reasoning off [text]. Handles a reasoning block that is
-/// still open (streaming) and a lone closing tag (some servers drop the
-/// opening one because it was part of the prompt template).
+/// Splits reasoning off [text]: every complete <think|thinking|thought>
+/// block anywhere in the answer, a block still open while streaming, and a
+/// lone closing tag (some servers drop the opening one).
 ({String thinking, String answer}) splitThinking(String text) {
-  final trimmed = text.trimLeft();
-  final open = _openTag.matchAsPrefix(trimmed);
+  final thoughts = <String>[];
+
+  // all complete blocks, in order
+  var answer = text.replaceAllMapped(_thinkBlock, (m) {
+    final t = m.group(2)!.trim();
+    if (t.isNotEmpty) thoughts.add(t);
+    return "";
+  });
+
+  final open = _thinkOpen.firstMatch(answer);
   if (open != null) {
-    final closeTag = "</${open.group(1)!.toLowerCase()}>";
-    final close = trimmed.toLowerCase().indexOf(closeTag, open.end);
-    if (close == -1) {
-      return (thinking: trimmed.substring(open.end).trim(), answer: "");
+    // still streaming: everything after the opener is in-progress reasoning
+    final t = answer.substring(open.end).trim();
+    if (t.isNotEmpty) thoughts.add(t);
+    answer = answer.substring(0, open.start);
+  } else {
+    // server dropped the opening tag: a lone closing tag
+    final close = _thinkClose.firstMatch(answer);
+    if (close != null) {
+      final t = answer.substring(0, close.start).trim();
+      if (t.isNotEmpty) thoughts.add(t);
+      answer = answer.substring(close.end);
     }
-    return (
-      thinking: trimmed.substring(open.end, close).trim(),
-      answer: trimmed.substring(close + closeTag.length).trimLeft()
-    );
   }
-  final lone = text.toLowerCase().indexOf("</think>");
-  if (lone != -1 && !text.substring(0, lone).contains("<")) {
-    return (
-      thinking: text.substring(0, lone).trim(),
-      answer: text.substring(lone + "</think>".length).trimLeft()
-    );
-  }
-  return (thinking: "", answer: text);
+
+  return (
+    thinking: thoughts.join("\n\n"),
+    answer: thoughts.isEmpty ? text : answer.trim(),
+  );
 }
 
 String messageThinking(types.Message message) =>
@@ -53,7 +67,10 @@ int? messageThinkingMs(types.Message message) {
 
 Map<String, dynamic>? thinkingMetadata(String thinking, int? thinkingMs) {
   if (thinking.trim().isEmpty) return null;
-  return {"thinking": thinking, if (thinkingMs != null) "thinkingMs": thinkingMs};
+  return {
+    "thinking": thinking,
+    if (thinkingMs != null) "thinkingMs": thinkingMs
+  };
 }
 
 /// Ids of messages whose reasoning is currently expanded.
@@ -157,12 +174,12 @@ class _ThinkingBlockState extends State<ThinkingBlock> {
                       left: BorderSide(
                           color: colors.onSurface.withAlpha(50), width: 2))),
               child: Text(
-                  widget.thinking,
-                  style: TextStyle(
-                      color: muted,
-                      fontSize: 14,
-                      height: 1.4,
-                  ),
+                widget.thinking,
+                style: TextStyle(
+                  color: muted,
+                  fontSize: 14,
+                  height: 1.4,
+                ),
               ),
             ),
         ],

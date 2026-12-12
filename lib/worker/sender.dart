@@ -22,29 +22,43 @@ import 'package:flutter_chat_types/flutter_chat_types.dart' as types;
 /// Id of the assistant message that is currently streaming, if any.
 String? streamingMessageId;
 
-String systemPrompt([String? addToSystem]) {
-  var system = prefs?.getString("system") ?? "You are a helpful assistant";
-
+/// The character card that applies to the current chat: the chat's own
+/// card overrides the global one. Returns null when neither is set.
+String? activeCard() {
   final chatCard = findChat(chatUuid)?.card;
-	final globalCard = prefs?.getString("globalCharacterCard") ?? "";
-  final card = (chatCard != null && chatCard.trim().isNotEmpty)
-      ? chatCard
-      : globalCard;
+  if (chatCard != null && chatCard.trim().isNotEmpty) return chatCard;
+  final globalCard = prefs?.getString("globalCharacterCard");
+  if (globalCard != null && globalCard.trim().isNotEmpty) return globalCard;
+  return null;
+}
 
-  if (card.trim().isNotEmpty) {
-    system += "\n\n<character_card>\n$card\n</character_card>";
+String systemPrompt([String? addToSystem]) {
+  final bool useSystem = prefs?.getBool("useSystem") ?? true;
+  final card = activeCard();
+  final parts = <String>[];
+
+  if (useSystem) {
+    var system = prefs?.getString("system") ?? "You are a helpful assistant";
+    if (prefs?.getBool("noMarkdown") ?? false) {
+      system +=
+          "\nYou must not use markdown or any other formatting language in any way!";
+    }
+    parts.add(system);
   }
 
-  if (prefs!.getBool("noMarkdown") ?? false) {
-    system +=
-        "\nYou must not use markdown or any other formatting language in any way!";
+  // The card is sent even when the base system prompt is switched off,
+  // so a character keeps working with "use system prompt" disabled.
+  if (card != null) {
+    parts.add("<character_card>\n$card\n</character_card>");
+    // RP mode: keep a hidden, up-to-date scene snapshot alongside the card.
+    parts.add(stateInstruction);
   }
 
-  if (addToSystem != null) {
-    system += "\n$addToSystem";
+  if (addToSystem != null && addToSystem.trim().isNotEmpty) {
+    parts.add(addToSystem);
   }
 
-  return system;
+  return parts.join("\n\n");
 }
 
 Future<String> _imageBase64(types.ImageMessage message) async {
@@ -58,7 +72,11 @@ Future<String> _imageBase64(types.ImageMessage message) async {
 /// newest first). Images and files are attached to the user message that
 /// follows them.
 Future<List<LlmMessage>> getHistory([String? addToSystem]) async {
-  final List<LlmMessage> history = (prefs!.getBool("useSystem") ?? true)
+  final bool useSystem = prefs?.getBool("useSystem") ?? true;
+  final bool rpActive = activeCard() != null;
+  // A character card keeps its own system message even if the base system
+  // prompt is disabled.
+  final List<LlmMessage> history = (useSystem || rpActive)
       ? [LlmMessage("system", systemPrompt(addToSystem))]
       : [];
 
@@ -91,16 +109,17 @@ Future<List<LlmMessage>> getHistory([String? addToSystem]) async {
         images = [];
         files = [];
       } else {
-        history.add(LlmMessage("assistant", message.text));
+        // strip any old inline <state> block so it is not sent back
+        history.add(LlmMessage("assistant", splitState(message.text).answer));
       }
     }
   }
   if (images.isNotEmpty || files.isNotEmpty) {
     history.add(LlmMessage("user", withFiles(""), images));
   }
-  
-  // Inject current state before the last user message
-  injectState(history);
+
+  // Inject the current state before the last user message (RP mode only).
+  if (rpActive) injectState(history);
 
   return history;
 }
@@ -203,8 +222,7 @@ Future<String> send(String value, BuildContext context, Function setState,
   final bool fromComposer = onStream == null;
 
   void abort(String text) {
-    messenger
-        .showSnackBar(SnackBar(content: Text(text), showCloseIcon: true));
+    messenger.showSnackBar(SnackBar(content: Text(text), showCloseIcon: true));
     if (onStream != null) onStream("", true);
   }
 
@@ -263,11 +281,13 @@ Future<String> send(String value, BuildContext context, Function setState,
   streamingMessageId = newId;
   setState(() {});
 
-  final bool streamUi = (prefs!.getString("requestType") ?? "stream") == "stream";
-  String raw = ""; // answer as streamed, may contain inline <think> tags
+  final bool streamUi =
+      (prefs!.getString("requestType") ?? "stream") == "stream";
+  String raw = ""; // answer as streamed, may contain inline  tags
   String fieldThinking = ""; // reasoning delivered in its own field
   String text = "";
   String thinking = "";
+  Map<String, dynamic>? latestState; // last valid RP scene snapshot
   final stopwatch = Stopwatch();
   int? thinkingMs;
   String? error;
@@ -281,7 +301,9 @@ Future<String> send(String value, BuildContext context, Function setState,
 
   void update() {
     final split = splitThinking(raw);
-    text = split.answer;
+    final stateSplit = splitState(split.answer);
+    text = stateSplit.answer;
+    if (stateSplit.state != null) latestState = stateSplit.state;
     thinking = [fieldThinking.trim(), split.thinking]
         .where((t) => t.isNotEmpty)
         .join("\n\n");
@@ -326,20 +348,22 @@ Future<String> send(String value, BuildContext context, Function setState,
   }
 
   try {
-		// Читаем параметры генерации из настроек
-		Map<String, dynamic>? options;
-		if (prefs?.getBool("useCustomParams") ?? true) {
-			options = {
-				"temperature": prefs?.getDouble("temperature") ?? 1.0,
-				"top_p": prefs?.getDouble("topP") ?? 0.95,
-				"top_k": prefs?.getInt("topK") ?? 40,
-				"min_p": prefs?.getDouble("minP") ?? 0.05,
-				"repeat_penalty": prefs?.getDouble("repeatPenalty") ?? 1.05,
-				"num_ctx": prefs?.getInt("numCtx") ?? 32768,
-			};
-		}
+    // Параметры генерации из настроек. По умолчанию выключено, чтобы не
+    // навязывать серверу свои значения (в т.ч. большой num_ctx).
+    Map<String, dynamic>? options;
+    if (prefs?.getBool("useCustomParams") ?? false) {
+      options = {
+        "temperature": prefs?.getDouble("temperature") ?? 1.0,
+        "top_p": prefs?.getDouble("topP") ?? 0.95,
+        "top_k": prefs?.getInt("topK") ?? 40,
+        "min_p": prefs?.getDouble("minP") ?? 0.05,
+        "repeat_penalty": prefs?.getDouble("repeatPenalty") ?? 1.05,
+        "num_ctx": prefs?.getInt("numCtx") ?? 32768,
+      };
+    }
 
-    await for (final delta in chatStream(model: model!, messages: history, options: options,)) {
+    await for (final delta
+        in chatStream(model: model!, messages: history, options: options)) {
       if (delta.usage != null) serverUsage = delta.usage!;
       if (firstTokenMs == null &&
           (delta.content.isNotEmpty || delta.thinking.isNotEmpty)) {
@@ -409,6 +433,7 @@ Future<String> send(String value, BuildContext context, Function setState,
 
   // got an answer (possibly partial)
   showAnswer(done: true, stopped: cancelled || error != null);
+  if (latestState != null) attachState(newId, latestState!);
   collapseThinkingBlock(newId);
   if (onStream != null) onStream(text, true);
   saveChat(uuid, setState);
