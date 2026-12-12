@@ -947,4 +947,37 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get chatCardSaved => 'Card saved';
+
+  @override
+  String get rpStateTitle => 'Scene state';
+
+  @override
+  String get rpStateEmpty => 'No state yet';
+
+  @override
+  String get rpStateEditTitle => 'Scene state (JSON)';
+
+  @override
+  String get rpStateEdit => 'Edit';
+
+  @override
+  String get rpStateReset => 'Reset';
+
+  @override
+  String get rpStateSaved => 'State saved';
+
+  @override
+  String get rpStateInvalid => 'Invalid JSON object';
+
+  @override
+  String get rpStateResetDone => 'State reset';
+
+  @override
+  String get rpRegenerate => 'Regenerate';
+
+  @override
+  String get rpStateToggle => 'Scene state (RP)';
+
+  @override
+  String get rpStateToggleDescription => 'The model keeps a hidden <state> JSON snapshot of the scene and updates it with every reply. Turn off for non-RP chats with a card.';
 }

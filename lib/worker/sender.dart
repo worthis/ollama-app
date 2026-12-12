@@ -303,9 +303,9 @@ Future<String> send(String value, BuildContext context, Function setState,
   Map<String, dynamic> serverUsage = {};
 
   void update({bool streaming = true}) {
-    final split = splitThinking(raw);
-    final stateSplit = splitState(split.answer, streaming: streaming);
-    text = stateSplit.answer;
+    final stateSplit = splitState(raw, streaming: streaming);
+    final split = splitThinking(stateSplit.answer);
+    text = split.answer;
     if (stateSplit.state != null) latestState = stateSplit.state;
     thinking = [fieldThinking.trim(), split.thinking]
         .where((t) => t.isNotEmpty)
@@ -463,4 +463,155 @@ Future<String> send(String value, BuildContext context, Function setState,
   }
 
   return text;
+}
+
+/// Regenerates the last assistant answer in place. The previous answer is
+/// removed (its scene snapshot rolls back to the previous one, since state
+/// lives in message metadata) and a fresh answer is streamed from the same
+/// history. On failure the removed answer is restored, so nothing is lost.
+Future<void> regenerateLast(BuildContext context, Function setState) async {
+  selectionHaptic();
+  final messenger = ScaffoldMessenger.of(context);
+  if (!chatAllowed || model == null || chatUuid == null) return;
+  if (modelServer == null) return;
+  final a =
+      messages.indexWhere((m) => m.author != user && m is types.TextMessage);
+  if (a == -1) return;
+  final removed = messages[a];
+  final uuid = chatUuid!;
+  messages.removeAt(a);
+  chatAllowed = false;
+  final newId = const Uuid().v4();
+  streamingMessageId = newId;
+  setState(() {});
+
+  final history = await getHistory();
+  final bool streamUi =
+      (prefs!.getString("requestType") ?? "stream") == "stream";
+  String raw = "";
+  String fieldThinking = "";
+  String text = "";
+  String thinking = "";
+  Map<String, dynamic>? latestState;
+  final stopwatch = Stopwatch();
+  int? thinkingMs;
+  String? error;
+  final usedModel = model!;
+  final usedProvider = modelServer!.id;
+  final usedServer = modelServer!.displayName;
+  final clock = Stopwatch()..start();
+  int? firstTokenMs;
+  Map<String, dynamic> serverUsage = {};
+
+  void update({bool streaming = true}) {
+    final split = splitThinking(raw);
+    final stateSplit = splitState(split.answer, streaming: streaming);
+    text = stateSplit.answer;
+    if (stateSplit.state != null) latestState = stateSplit.state;
+    thinking = [fieldThinking.trim(), split.thinking]
+        .where((t) => t.isNotEmpty)
+        .join("\n\n");
+    if (thinking.isNotEmpty && !stopwatch.isRunning && thinkingMs == null) {
+      stopwatch.start();
+    }
+    if (text.trim().isNotEmpty && stopwatch.isRunning) {
+      stopwatch.stop();
+      thinkingMs = stopwatch.elapsedMilliseconds;
+    }
+  }
+
+  void showAnswer({bool done = false, bool stopped = false}) {
+    messages.removeWhere((m) => m.id == newId);
+    if (done && stopwatch.isRunning) {
+      stopwatch.stop();
+      thinkingMs = stopwatch.elapsedMilliseconds;
+    }
+    if (chatUuid == uuid) {
+      messages.insert(
+          0,
+          types.TextMessage(
+              author: assistant,
+              id: newId,
+              createdAt: DateTime.now().millisecondsSinceEpoch,
+              text: text,
+              metadata: {
+                ...?thinkingMetadata(thinking, thinkingMs),
+                if (done)
+                  "usage": {
+                    "model": usedModel,
+                    "provider": usedProvider,
+                    "server": usedServer,
+                    ...serverUsage,
+                    if (firstTokenMs != null) "firstTokenMs": firstTokenMs,
+                    "totalMs": clock.elapsedMilliseconds,
+                    if (stopped) "stopped": true,
+                  }
+              }));
+    }
+  }
+
+  try {
+    Map<String, dynamic>? options;
+    if (prefs?.getBool("useCustomParams") ?? false) {
+      options = {
+        "temperature": prefs?.getDouble("temperature") ?? 1.0,
+        "top_p": prefs?.getDouble("topP") ?? 0.95,
+        "top_k": prefs?.getInt("topK") ?? 40,
+        "min_p": prefs?.getDouble("minP") ?? 0.05,
+        "repeat_penalty": prefs?.getDouble("repeatPenalty") ?? 1.05,
+        "num_ctx": prefs?.getInt("numCtx") ?? 32768,
+      };
+    }
+    await for (final delta
+        in chatStream(model: model!, messages: history, options: options)) {
+      if (delta.usage != null) serverUsage = delta.usage!;
+      if (firstTokenMs == null &&
+          (delta.content.isNotEmpty || delta.thinking.isNotEmpty)) {
+        firstTokenMs = clock.elapsedMilliseconds;
+      }
+      raw += delta.content;
+      fieldThinking += delta.thinking;
+      update();
+      if (streamUi) {
+        showAnswer();
+        setState(() {});
+        heavyHaptic();
+      }
+    }
+  } catch (e) {
+    error = e.toString();
+  }
+  update(streaming: false);
+  final bool cancelled = generationCancelled;
+  clock.stop();
+  streamingMessageId = null;
+  chatAllowed = true;
+
+  if (text.trim().isEmpty && (error != null || cancelled)) {
+    // nothing came back: restore the previous answer
+    messages.removeWhere((m) => m.id == newId);
+    if (chatUuid == uuid) messages.insert(a, removed);
+    saveChat(uuid, setState);
+    setState(() {});
+    if (error != null) {
+      messenger.showSnackBar(SnackBar(
+          content: Text(error),
+          duration: const Duration(seconds: 12),
+          showCloseIcon: true));
+    }
+    return;
+  }
+
+  showAnswer(done: true, stopped: cancelled || error != null);
+  if (latestState != null) attachState(newId, latestState!);
+  collapseThinkingBlock(newId);
+  saveChat(uuid, setState);
+  setState(() {});
+  heavyHaptic();
+  if (error != null) {
+    messenger.showSnackBar(SnackBar(
+        content: Text(error),
+        duration: const Duration(seconds: 8),
+        showCloseIcon: true));
+  }
 }

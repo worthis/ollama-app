@@ -102,7 +102,7 @@
   "settingsImportChatsSuccess": "Чаты успешно импортированы",
   "messageActionEdit": "Редактировать",
   "messageActionDelete": "Удалить",
-  "messageActionDeleteBelow": "Удалить всё ниже",
+  "messageActionDeleteBelow": "Удалить и всё ниже",
   "messagesDeleted": "{count, plural, =1{Сообщение удалено} few{{count} сообщения удалены} other{{count} сообщений удалено}}",
   "@messagesDeleted": {
     "placeholders": {
@@ -362,8 +362,8 @@
   "@statsCachedTokens": {
     "placeholders": { "count": { "type": "int" } }
   },
-  "settingsGlobalCard": "Глобальная карточка персонажа/мира",
-  "settingsGlobalCardHint": "Описание персонажа, сеттинга или правил мира. Применяется ко всем чатам.",
+  "settingsGlobalCard": "Глобальная RP карточка",
+  "settingsGlobalCardHint": "Описание персонажа, сеттинга или правил мира. Применяется ко всем чатам, если не задана в чате.",
   "settingsGlobalCardEmpty": "Не задана",
   "settingsGenerationParams": "Параметры генерации",
   "settingsGenerationParamsDescription": "Настройте поведение модели. Если выключено — используются настройки сервера по умолчанию.",
@@ -384,5 +384,16 @@
   "settingsParamsReset": "Сбросить к рекомендуемым",
   "chatCard": "Карточка персонажа этого чата",
   "chatCardHint": "Переопределяет глобальную карточку для этого чата. Оставьте пустой, чтобы использовать глобальную.",
-  "chatCardSaved": "Карточка сохранена"
+  "chatCardSaved": "Карточка сохранена",
+  "rpStateTitle": "Состояние сцены",
+  "rpStateEmpty": "Состояния пока нет",
+  "rpStateEditTitle": "Состояние сцены (JSON)",
+  "rpStateEdit": "Редактировать",
+  "rpStateReset": "Сбросить",
+  "rpStateSaved": "Состояние сохранено",
+  "rpStateInvalid": "Неверный JSON-объект",
+  "rpStateResetDone": "Состояние сброшено",
+  "rpRegenerate": "Перегенерировать",
+  "rpStateToggle": "Состояние сцены (RP)",
+  "rpStateToggleDescription": "Модель ведёт скрытый JSON-снимок сцены <state> и обновляет его в каждом ответе. Выключите для обычных чатов с карточкой."
 }

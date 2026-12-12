@@ -144,7 +144,18 @@
     "cancel",
     "chatCard",
     "chatCardHint",
-    "chatCardSaved"
+    "chatCardSaved",
+    "rpStateTitle",
+    "rpStateEmpty",
+    "rpStateEditTitle",
+    "rpStateEdit",
+    "rpStateReset",
+    "rpStateSaved",
+    "rpStateInvalid",
+    "rpStateResetDone",
+    "rpRegenerate",
+    "rpStateToggle",
+    "rpStateToggleDescription"
   ],
 
   "fa": [
@@ -292,7 +303,18 @@
     "cancel",
     "chatCard",
     "chatCardHint",
-    "chatCardSaved"
+    "chatCardSaved",
+    "rpStateTitle",
+    "rpStateEmpty",
+    "rpStateEditTitle",
+    "rpStateEdit",
+    "rpStateReset",
+    "rpStateSaved",
+    "rpStateInvalid",
+    "rpStateResetDone",
+    "rpRegenerate",
+    "rpStateToggle",
+    "rpStateToggleDescription"
   ],
 
   "it": [
@@ -440,7 +462,18 @@
     "cancel",
     "chatCard",
     "chatCardHint",
-    "chatCardSaved"
+    "chatCardSaved",
+    "rpStateTitle",
+    "rpStateEmpty",
+    "rpStateEditTitle",
+    "rpStateEdit",
+    "rpStateReset",
+    "rpStateSaved",
+    "rpStateInvalid",
+    "rpStateResetDone",
+    "rpRegenerate",
+    "rpStateToggle",
+    "rpStateToggleDescription"
   ],
 
   "tr": [
@@ -588,7 +621,18 @@
     "cancel",
     "chatCard",
     "chatCardHint",
-    "chatCardSaved"
+    "chatCardSaved",
+    "rpStateTitle",
+    "rpStateEmpty",
+    "rpStateEditTitle",
+    "rpStateEdit",
+    "rpStateReset",
+    "rpStateSaved",
+    "rpStateInvalid",
+    "rpStateResetDone",
+    "rpRegenerate",
+    "rpStateToggle",
+    "rpStateToggleDescription"
   ],
 
   "zh": [
@@ -736,6 +780,17 @@
     "cancel",
     "chatCard",
     "chatCardHint",
-    "chatCardSaved"
+    "chatCardSaved",
+    "rpStateTitle",
+    "rpStateEmpty",
+    "rpStateEditTitle",
+    "rpStateEdit",
+    "rpStateReset",
+    "rpStateSaved",
+    "rpStateInvalid",
+    "rpStateResetDone",
+    "rpRegenerate",
+    "rpStateToggle",
+    "rpStateToggleDescription"
   ]
 }

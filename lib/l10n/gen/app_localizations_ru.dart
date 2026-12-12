@@ -437,7 +437,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get messageActionDelete => 'Удалить';
 
   @override
-  String get messageActionDeleteBelow => 'Удалить всё ниже';
+  String get messageActionDeleteBelow => 'Удалить и всё ниже';
 
   @override
   String messagesDeleted(int count) {
@@ -950,4 +950,37 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get chatCardSaved => 'Карточка сохранена';
+
+  @override
+  String get rpStateTitle => 'Состояние сцены';
+
+  @override
+  String get rpStateEmpty => 'Состояния пока нет';
+
+  @override
+  String get rpStateEditTitle => 'Состояние сцены (JSON)';
+
+  @override
+  String get rpStateEdit => 'Редактировать';
+
+  @override
+  String get rpStateReset => 'Сбросить';
+
+  @override
+  String get rpStateSaved => 'Состояние сохранено';
+
+  @override
+  String get rpStateInvalid => 'Неверный JSON-объект';
+
+  @override
+  String get rpStateResetDone => 'Состояние сброшено';
+
+  @override
+  String get rpRegenerate => 'Перегенерировать';
+
+  @override
+  String get rpStateToggle => 'Состояние сцены (RP)';
+
+  @override
+  String get rpStateToggleDescription => 'Модель ведёт скрытый JSON-снимок сцены <state> и обновляет его в каждом ответе. Выключите для обычных чатов с карточкой.';
 }

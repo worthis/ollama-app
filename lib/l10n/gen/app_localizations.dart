@@ -1856,6 +1856,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Card saved'**
   String get chatCardSaved;
+
+  /// No description provided for @rpStateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Scene state'**
+  String get rpStateTitle;
+
+  /// No description provided for @rpStateEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No state yet'**
+  String get rpStateEmpty;
+
+  /// No description provided for @rpStateEditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Scene state (JSON)'**
+  String get rpStateEditTitle;
+
+  /// No description provided for @rpStateEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get rpStateEdit;
+
+  /// No description provided for @rpStateReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset'**
+  String get rpStateReset;
+
+  /// No description provided for @rpStateSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'State saved'**
+  String get rpStateSaved;
+
+  /// No description provided for @rpStateInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid JSON object'**
+  String get rpStateInvalid;
+
+  /// No description provided for @rpStateResetDone.
+  ///
+  /// In en, this message translates to:
+  /// **'State reset'**
+  String get rpStateResetDone;
+
+  /// No description provided for @rpRegenerate.
+  ///
+  /// In en, this message translates to:
+  /// **'Regenerate'**
+  String get rpRegenerate;
+
+  /// No description provided for @rpStateToggle.
+  ///
+  /// In en, this message translates to:
+  /// **'Scene state (RP)'**
+  String get rpStateToggle;
+
+  /// No description provided for @rpStateToggleDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'The model keeps a hidden <state> JSON snapshot of the scene and updates it with every reply. Turn off for non-RP chats with a card.'**
+  String get rpStateToggleDescription;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

@@ -6,18 +6,21 @@ import '../main.dart';
 import 'llm.dart';
 
 /// A complete <state>...</state> block carrying a JSON scene snapshot.
-final RegExp _stateBlock =
-    RegExp(r'<state>([\s\S]*?)</state>', caseSensitive: false);
+final RegExp _stateBlock = RegExp(
+  r'<state>([\s\S]*?)</state>',
+  caseSensitive: false,
+);
 
 /// Instruction appended to the system prompt while a character card is
 /// active, so the model keeps a hidden, up-to-date snapshot of the scene.
 const String stateInstruction =
     'At the very end of every reply, append a <state>...</state> block '
     "containing a compact JSON object that snapshots the current scene "
-    "(for example: location, time, characters' mood, inventory, "
-    'relationships). Keep the keys stable and update only the values as the '
-    'story progresses. This block is hidden from the user; never mention it '
-    'in the reply itself.';
+    "(for example: location, time, characters' mood, characters' clothes, inventory, "
+    'relationships, interactions). Keep the keys stable and update only the values as the '
+    'story progresses. If the current state is empty, create the initial '
+    'snapshot from the scene so far. This block is hidden from the user; '
+    'never mention it in the reply itself.';
 
 /// Whether the hidden scene snapshot is maintained. A card can be used for
 /// non-RP purposes too ("translator", "editor", ...), so the state machinery
@@ -35,8 +38,10 @@ bool get rpStateEnabled => prefs?.getBool("rpStateEnabled") ?? true;
 /// tag that never became a block is then shown as the literal text it is.
 /// Invalid JSON is ignored, so a malformed block never breaks the previous
 /// state.
-({String answer, Map<String, dynamic>? state}) splitState(String text,
-    {bool streaming = false}) {
+({String answer, Map<String, dynamic>? state}) splitState(
+  String text, {
+  bool streaming = false,
+}) {
   Map<String, dynamic>? state;
   var answer = text.replaceAllMapped(_stateBlock, (m) {
     try {
@@ -92,9 +97,11 @@ void attachState(String messageId, Map<String, dynamic> state) {
 /// Injects the current state into the history before the last user message,
 /// so the model sees the latest snapshot without it piling up in the chat.
 void injectState(List<LlmMessage> history) {
-  final state = currentState();
-  if (state == null || state.isEmpty) return;
-
+  // Always anchor the <state> pattern while RP is active. With no current
+  // snapshot (fresh chat or after a reset) inject an empty object so the
+  // model still sees the exact tag format and initializes a new snapshot,
+  // instead of mimicking the state-less history and dropping the block.
+  final state = currentState() ?? const <String, dynamic>{};
   final lastUser = history.lastIndexWhere((m) => m.role == "user");
   if (lastUser >= 0) {
     history.insert(
@@ -102,4 +109,51 @@ void injectState(List<LlmMessage> history) {
       LlmMessage("system", "<state>\n${jsonEncode(state)}\n</state>"),
     );
   }
+}
+
+/// Newest message that can carry a state snapshot (any text message).
+types.TextMessage? _newestText() {
+  for (final m in messages) {
+    if (m is types.TextMessage) return m;
+  }
+  return null;
+}
+
+/// Whether there is a message to attach an edited snapshot to.
+bool get hasStateCarrier => _newestText() != null;
+
+/// Applies an edited snapshot to the newest message, making it current.
+/// Returns false when the chat has no text message yet.
+bool applyStateEdit(Map<String, dynamic> state) {
+  final m = _newestText();
+  if (m == null) return false;
+  attachState(m.id, state);
+  return true;
+}
+
+/// Removes every stored snapshot, so the scene starts fresh.
+void resetState() {
+  for (var i = 0; i < messages.length; i++) {
+    final m = messages[i];
+    if (m is types.TextMessage && m.metadata?.containsKey("state") == true) {
+      final meta = {...?m.metadata}..remove("state");
+      messages[i] = m.copyWith(metadata: meta.isEmpty ? null : meta);
+    }
+  }
+}
+
+/// Pretty-printed current snapshot for the viewer ("" when none).
+String prettyState() {
+  final s = currentState();
+  if (s == null) return "";
+  return const JsonEncoder.withIndent("  ").convert(s);
+}
+
+/// Parses an edited JSON object; null when invalid or not an object.
+Map<String, dynamic>? parseState(String text) {
+  try {
+    final decoded = jsonDecode(text.trim());
+    if (decoded is Map) return Map<String, dynamic>.from(decoded);
+  } catch (_) {}
+  return null;
 }
