@@ -2072,6 +2072,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Instruction sent to the model. {token} is replaced with the parameters below. Empty or unchanged = built-in rule.'**
   String rpStatePromptHint(String token);
+
+  /// Shown when the model returns an empty answer
+  ///
+  /// In en, this message translates to:
+  /// **'_Empty AI response, try restarting conversation_'**
+  String get emptyAiResponse;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

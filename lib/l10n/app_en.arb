@@ -1394,5 +1394,9 @@
     "@rpStatePromptHint": {
     "description": "Helper above the state rule editor fields",
     "placeholders": { "token": { "type": "String" } }
+    },
+    "emptyAiResponse": "_Empty AI response, try restarting conversation_",
+    "@emptyAiResponse": {
+    "description": "Shown when the model returns an empty answer"
     }
 }

@@ -384,8 +384,10 @@ Future<String> send(String value, BuildContext context, Function setState,
         showAnswer();
         if (onStream != null) onStream(text, false);
         setState(() {});
-        heavyHaptic();
       }
+    }
+    if (streamUi) {
+      lightHaptic();
     }
   } catch (e) {
     error = e.toString();
@@ -583,8 +585,10 @@ Future<void> regenerateLast(BuildContext context, Function setState) async {
       if (streamUi) {
         showAnswer();
         setState(() {});
-        heavyHaptic();
       }
+    }
+    if (streamUi) {
+      lightHaptic();
     }
   } catch (e) {
     error = e.toString();

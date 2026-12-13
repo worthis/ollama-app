@@ -1215,8 +1215,8 @@ class _MainAppState extends State<MainApp> {
                                 final bool stillThinking =
                                     streaming && text.trim().isEmpty;
                                 if (text.trim() == "" && !stillThinking) {
-                                  text =
-                                      "_Empty AI response, try restarting conversation_";
+                                  text = AppLocalizations.of(context)!
+                                      .emptyAiResponse;
                                   greyed = true;
                                 }
                                 final int lastAnswerIdx = messages

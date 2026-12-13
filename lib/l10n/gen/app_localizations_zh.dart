@@ -1057,4 +1057,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String rpStatePromptHint(String token) {
     return 'Instruction sent to the model. $token is replaced with the parameters below. Empty or unchanged = built-in rule.';
   }
+
+  @override
+  String get emptyAiResponse => '_Empty AI response, try restarting conversation_';
 }

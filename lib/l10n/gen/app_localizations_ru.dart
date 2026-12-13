@@ -1060,4 +1060,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String rpStatePromptHint(String token) {
     return 'Инструкция для модели. $token подставляется из списка параметров ниже. Пустое поле или значение по умолчанию — встроенное правило.';
   }
+
+  @override
+  String get emptyAiResponse => '_Пустой ответ модели — попробуйте начать разговор заново_';
 }
