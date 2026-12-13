@@ -642,12 +642,13 @@ Future<void> refreshSceneState(BuildContext context, Function setState) async {
   chatAllowed = false;
   setState(() {});
   try {
+    final snapshot = currentState();
     final history = await getHistory();
     final resp = await chatComplete(
       model: model!,
       messages: [
         ...history,
-        LlmMessage("user", stateRefreshCommandFor(chatStateParams()))
+        LlmMessage("user", stateRefreshCommandFor(chatStateParams(), snapshot))
       ],
     );
     final st = splitState(resp).state ?? parseState(resp);

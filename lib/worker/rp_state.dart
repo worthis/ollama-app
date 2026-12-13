@@ -48,11 +48,17 @@ String chatStateParams() {
 String stateInstructionFor(String params) =>
     '\n\n${chatStatePrompt().replaceAll('{params}', params)}\n\n';
 
-/// Hidden side-request used by refreshSceneState to force a fresh snapshot.
-String stateRefreshCommandFor(String params) =>
-    'Output your current scene state right now. Reply with ONLY a single '
-    '<state>{...}</state> block containing a compact JSON object snapshot of '
-    'the current scene ($params). No prose, no explanation, nothing else.';
+/// Команда принудительного обновления: передаёт текущий снимок и просит
+/// сверить его с последними событиями и вернуть обновлённый блок.
+String stateRefreshCommandFor(String params, Map<String, dynamic>? current) =>
+    'This is the last saved scene state snapshot:\n'
+    '<state>\n${jsonEncode(current ?? const <String, dynamic>{})}\n</state>\n\n'
+    'Force-update this snapshot to match the CURRENT scene ($params). '
+    'Re-check EVERY value against the conversation above; keep the keys '
+    'stable and change ONLY what actually changed. If the snapshot is empty, '
+    'create the initial one. Reply with ONLY a single <state>{...}</state> '
+    'block containing the updated compact JSON object. '
+    'No prose, NO explanation, nothing else.';
 
 /// Whether the hidden scene snapshot is maintained. A card can be used for
 /// non-RP purposes too ("translator", "editor", ...), so the state machinery
