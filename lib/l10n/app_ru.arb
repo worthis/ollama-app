@@ -362,9 +362,6 @@
   "@statsCachedTokens": {
     "placeholders": { "count": { "type": "int" } }
   },
-  "settingsGlobalCard": "Глобальная RP карточка",
-  "settingsGlobalCardHint": "Описание персонажа, сеттинга или правил мира. Применяется ко всем чатам, если не задана в чате.",
-  "settingsGlobalCardEmpty": "Не задана",
   "settingsGenerationParams": "Параметры генерации",
   "settingsGenerationParamsDescription": "Настройте поведение модели. Если выключено — используются настройки сервера по умолчанию.",
   "settingsUseCustomParams": "Использовать пользовательские параметры",

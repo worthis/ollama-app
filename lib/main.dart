@@ -2316,31 +2316,92 @@ class _ChatCardDrawerState extends State<ChatCardDrawer> {
     final l10n = AppLocalizations.of(context)!;
     final uuid = chatUuid;
     if (uuid == null) return;
-    final sheetContext = mainContext ?? context;
-    final edited = await prompt(
-      sheetContext,
-      title: l10n.rpStateEditTitle,
-      value: prettyState(),
-      maxLines: 12,
-      keyboard: TextInputType.multiline,
-      valueIfCanceled: '__rp_cancel__',
-      uuid: uuid,
+    final controller = TextEditingController(
+      text: currentState() == null ? "{\n  \n}" : prettyState(),
     );
-    if (edited == '__rp_cancel__' || !mounted) return;
-    final parsed = parseState(edited);
-    if (parsed == null) {
-      ScaffoldMessenger.of(sheetContext).showSnackBar(
-        SnackBar(content: Text(l10n.rpStateInvalid), showCloseIcon: true),
-      );
-      return;
-    }
-    applyStateEdit(parsed);
+    String? error;
+    final saved = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (sheetContext, setSheetState) {
+          void save() {
+            if (parseState(controller.text) == null) {
+              setSheetState(() => error = l10n.rpStateInvalid);
+              return;
+            }
+            Navigator.of(sheetContext).pop(true);
+          }
+
+          return Padding(
+            padding: EdgeInsets.only(
+              left: 16,
+              right: 16,
+              top: 16,
+              bottom: MediaQuery.of(sheetContext).viewInsets.bottom + 16,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(l10n.rpStateEditTitle,
+                    style: const TextStyle(fontWeight: FontWeight.bold)),
+                const Divider(),
+                ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxHeight: MediaQuery.of(sheetContext).size.height * 0.5,
+                  ),
+                  child: TextField(
+                    controller: controller,
+                    autofocus: true,
+                    keyboardType: TextInputType.multiline,
+                    maxLines: null,
+                    minLines: 6,
+                    style:
+                        const TextStyle(fontFamily: 'monospace', fontSize: 13),
+                    decoration: InputDecoration(
+                      hintText: '{"location": "...", "time": "..."}',
+                      errorText: error,
+                      border: const OutlineInputBorder(),
+                    ),
+                    onChanged: (_) {
+                      if (error != null) setSheetState(() => error = null);
+                    },
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Row(children: [
+                  Expanded(
+                      child: OutlinedButton(
+                          onPressed: () =>
+                              Navigator.of(sheetContext).pop(false),
+                          child: Text(l10n.cancel))),
+                  const SizedBox(width: 8),
+                  Expanded(
+                      child: FilledButton(
+                          onPressed: save, child: Text(l10n.save))),
+                ]),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+    final text = controller.text;
+    controller.dispose();
+    if (saved != true || chatUuid != uuid) return;
+    final parsed = parseState(text);
+    if (parsed == null) return;
+    selectionHaptic();
+    final applied = applyStateEdit(parsed);
     saveChat(uuid, widget.refresh);
-    setState(() {});
+    if (mounted) setState(() {});
     widget.refresh(() {});
-    ScaffoldMessenger.of(sheetContext).showSnackBar(
-      SnackBar(content: Text(l10n.rpStateSaved), showCloseIcon: true),
-    );
+    final ctx = mainContext ?? context;
+    if (!ctx.mounted) return;
+    ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(
+        content: Text(applied ? l10n.rpStateSaved : l10n.rpStateRefreshFailed),
+        showCloseIcon: true));
   }
 
   /// Карточка-превью в списке: тап или иконка карандаша открывают редактор,

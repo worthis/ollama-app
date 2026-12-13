@@ -147,19 +147,19 @@ void injectState(List<LlmMessage> history) {
   // instead of mimicking the state-less history and dropping the block.
   final state = currentState() ?? const <String, dynamic>{};
   final lastUser = history.lastIndexWhere((m) => m.role == "user");
-  if (lastUser >= 0) {
-    history.insert(
-      lastUser,
-      LlmMessage("system", "<state>\n${jsonEncode(state)}\n</state>"),
-    );
+  if (lastUser < 0) return;
 
-    // Append reminder directly to the user's message
-    history[lastUser] = LlmMessage(
-      "user",
-      "${history[lastUser].content}\n\n[System Note: Do not forget IMPORTANT STATE RULE! "
-          "Do not forget information in <character_card>...</character_card> block.]",
-    );
-  }
+  history.insert(
+    lastUser,
+    LlmMessage("system", "<state>\n${jsonEncode(state)}\n</state>"),
+  );
+
+  final user = history[lastUser + 1];
+  history[lastUser + 1] = LlmMessage(
+    "user",
+    "${user.content}\n\n[System Note: Do not forget to add <state> block! "
+    "Do not forget information in <character_card> block.]",
+  );
 }
 
 /// Newest message that can carry a state snapshot (any text message).

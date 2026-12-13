@@ -875,15 +875,6 @@ class AppLocalizationsFa extends AppLocalizations {
   String get modelPickerPullTarget => 'Download onto which server?';
 
   @override
-  String get settingsGlobalCard => 'Global RP card';
-
-  @override
-  String get settingsGlobalCardHint => 'Description of character, setting or world rules. Applies to all chats unless specified for a particular chat.';
-
-  @override
-  String get settingsGlobalCardEmpty => 'Not set';
-
-  @override
   String get settingsGenerationParams => 'Generation Parameters';
 
   @override

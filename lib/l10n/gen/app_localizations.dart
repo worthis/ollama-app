@@ -1707,24 +1707,6 @@ abstract class AppLocalizations {
   /// **'Download onto which server?'**
   String get modelPickerPullTarget;
 
-  /// No description provided for @settingsGlobalCard.
-  ///
-  /// In en, this message translates to:
-  /// **'Global RP card'**
-  String get settingsGlobalCard;
-
-  /// No description provided for @settingsGlobalCardHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Description of character, setting or world rules. Applies to all chats unless specified for a particular chat.'**
-  String get settingsGlobalCardHint;
-
-  /// No description provided for @settingsGlobalCardEmpty.
-  ///
-  /// In en, this message translates to:
-  /// **'Not set'**
-  String get settingsGlobalCardEmpty;
-
   /// No description provided for @settingsGenerationParams.
   ///
   /// In en, this message translates to:

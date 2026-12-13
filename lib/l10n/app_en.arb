@@ -1319,9 +1319,6 @@
     "@modelPickerPullTarget": {
         "description": "Title of the dialog choosing the Ollama server to download a model onto"
     },
-    "settingsGlobalCard": "Global RP card",
-    "settingsGlobalCardHint": "Description of character, setting or world rules. Applies to all chats unless specified for a particular chat.",
-    "settingsGlobalCardEmpty": "Not set",
     "settingsGenerationParams": "Generation Parameters",
     "settingsGenerationParamsDescription": "Fine-tune model behavior. When disabled, server defaults are used.",
     "settingsUseCustomParams": "Use custom parameters",

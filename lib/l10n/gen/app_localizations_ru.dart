@@ -877,15 +877,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get modelPickerPullTarget => 'Целевая модель';
 
   @override
-  String get settingsGlobalCard => 'Глобальная RP карточка';
-
-  @override
-  String get settingsGlobalCardHint => 'Описание персонажа, сеттинга или правил мира. Применяется ко всем чатам, если не задана в чате.';
-
-  @override
-  String get settingsGlobalCardEmpty => 'Не задана';
-
-  @override
   String get settingsGenerationParams => 'Параметры генерации';
 
   @override
