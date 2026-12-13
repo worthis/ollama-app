@@ -138,8 +138,12 @@ void attachState(String messageId, Map<String, dynamic> state) {
   updateRpStateNotifier();
 }
 
-/// Injects the current state into the history before the last user message,
-/// so the model sees the latest snapshot without it piling up in the chat.
+/// Appends the current scene snapshot to the LAST user message, so the
+/// model sees the latest state without it piling up in the chat.
+/// It is appended as user content (tagged as system data), NOT inserted as
+/// a mid-history "system" message: Qwen and other strict chat templates
+/// (vLLM, LM Studio, llama.cpp OpenAI endpoints) only accept a system
+/// message at the very start of the conversation.
 void injectState(List<LlmMessage> history) {
   // Always anchor the <state> pattern while RP is active. With no current
   // snapshot (fresh chat or after a reset) inject an empty object so the
@@ -148,17 +152,17 @@ void injectState(List<LlmMessage> history) {
   final state = currentState() ?? const <String, dynamic>{};
   final lastUser = history.lastIndexWhere((m) => m.role == "user");
   if (lastUser < 0) return;
-
-  history.insert(
-    lastUser,
-    LlmMessage("system", "<state>\n${jsonEncode(state)}\n</state>"),
-  );
-
-  final user = history[lastUser + 1];
-  history[lastUser + 1] = LlmMessage(
+  
+  final last = history[lastUser];
+  history[lastUser] = LlmMessage(
     "user",
-    "${user.content}\n\n[System Note: Do not forget to add <state> block! "
-    "Do not forget information in <character_card> block.]",
+    "${last.content}\n\n"
+    "<state>\n${jsonEncode(state)}\n</state>\n\n"
+    "[System Note: the <state> block above is a hidden scene snapshot - "
+    "system data, not user speech. Do NOT forget to add new <state> "
+    "block according to the RULES! Do not forget information "
+    "in <character_card> block.]",
+    last.images,
   );
 }
 

@@ -275,50 +275,6 @@ Future<String> _requestSceneSummary(String carrierId) async {
   return _parseSummary(resp);
 }
 
-/*String sceneSummarySystemPrompt() =>
-    'You are a summarizer for a roleplay session. Summarize ONLY the new '
-    'scene given by the user, in the same language as the scene, third '
-    'person, past tense. Keep: key events and their order, decisions and '
-    'agreements, new facts about characters and the world, names, numbers, '
-    'items, emotions shifts, unresolved threads and promises. Earlier '
-    'events are already summarized - do not repeat them. Drop small talk '
-    'and repetitions. 150-300 words. Plain text, no markdown, no headings, '
-    'no comments - output ONLY the summary.';
-
-/// Hidden side request (like refreshSceneState): nothing is added to the chat.
-Future<String> _requestSceneSummary(String carrierId) async {
-  final lines = <String>[];
-  for (final m in sceneMessages(carrierId)) {
-    if (m is types.TextMessage) {
-      final who = m.author.id == user.id ? "Player" : "Character";
-      lines.add("$who: ${splitState(m.text).answer}");
-    } else if (m is types.ImageMessage) {
-      lines.add("<image attached>");
-    } else if (m is types.FileMessage) {
-      lines.add("<file attached: ${m.name}>");
-    }
-  }
-  final prev = finishedScenes()
-      .where((s) => s.id != carrierId)
-      .map((s) => s.text)
-      .join("\n\n");
-  final state = currentState();
-  final resp = await chatComplete(model: model!, messages: [
-    LlmMessage("system", sceneSummarySystemPrompt()),
-    LlmMessage(
-        "user",
-        [
-          if (prev.isNotEmpty)
-            "Earlier scenes (already summarized, do not repeat):\n$prev",
-          if (state != null)
-            "Current scene state (for factual accuracy):\n${jsonEncode(state)}",
-          "Scene to summarize:\n${lines.join("\n\n")}",
-        ].join("\n\n")),
-  ]);
-  // strip reasoning and any accidental <state> block from the answer
-  return splitState(splitThinking(resp).answer).answer.trim();
-}*/
-
 /// (Re)builds the summary of the scene ending at [carrierId].
 /// On failure the previous summary (if any) is kept.
 Future<bool> summarizeScene(
