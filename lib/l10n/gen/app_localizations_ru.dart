@@ -1058,4 +1058,15 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get rpStateParamsSaved => 'Параметры состояния сохранены';
+
+  @override
+  String get rpStatePromptLabel => 'Промпт правила состояния';
+
+  @override
+  String get rpStateParamsLabel => 'Отслеживаемые параметры';
+
+  @override
+  String rpStatePromptHint(String token) {
+    return 'Инструкция для модели. $token подставляется из списка параметров ниже. Пустое поле или значение по умолчанию — встроенное правило.';
+  }
 }

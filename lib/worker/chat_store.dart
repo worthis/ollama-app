@@ -49,10 +49,11 @@ class ChatInfo {
   /// legacy card (see rp_cards.dart).
   String? cards;
 
-  /// What the hidden scene-state snapshot should track, as a free-form
-  /// list for the state prompt ("location, inventory, ..."). Null = the
-  /// built-in default list (rp_state.dart).
+  /// State prompt and what the hidden scene-state snapshot should track.
+  /// Null = the built-in default prompt and params (rp_state.dart).
+  String? statePrompt;
   String? stateParams;
+
   int createdAt;
   int updatedAt;
 
@@ -64,6 +65,7 @@ class ChatInfo {
       this.system,
       this.card,
       this.cards,
+      this.statePrompt,
       this.stateParams,
       int? createdAt,
       int? updatedAt})
@@ -78,6 +80,7 @@ class ChatInfo {
       system: map["system"]?.toString(),
       card: map["card"]?.toString(),
       cards: map["cards"]?.toString(),
+      statePrompt: map["state_prompt"]?.toString(),
       stateParams: map["state_params"]?.toString(),
       createdAt: _int(map["created_at"]),
       updatedAt: _int(map["updated_at"]));
@@ -90,6 +93,7 @@ class ChatInfo {
         "system": system,
         "card": card,
         "cards": cards,
+        "state_prompt": statePrompt,
         "state_params": stateParams,
         "created_at": createdAt,
         "updated_at": updatedAt
@@ -180,7 +184,7 @@ class _SqliteBackend implements _Backend {
     final db = await factory.openDatabase(
         "${directory.path}${Platform.pathSeparator}chats.db",
         options: OpenDatabaseOptions(
-            version: 3,
+            version: 4,
             onCreate: (db, version) async {
               await db.execute("""
                 CREATE TABLE chats (
@@ -191,6 +195,7 @@ class _SqliteBackend implements _Backend {
                   system TEXT,
                   card TEXT,
                   cards TEXT,
+                  state_prompt TEXT,
                   state_params TEXT,
                   created_at INTEGER NOT NULL,
                   updated_at INTEGER NOT NULL)""");
@@ -217,6 +222,9 @@ class _SqliteBackend implements _Backend {
               if (oldVersion < 3) {
                 await _addColumn(db, "chats", "cards", "TEXT");
                 await _addColumn(db, "chats", "state_params", "TEXT");
+              }
+              if (oldVersion < 4) {
+                await _addColumn(db, "chats", "state_prompt", "TEXT");
               }
             }));
     final attachments =
@@ -610,6 +618,17 @@ void setChatCards(String uuid, String? cards, String? legacyCard) {
   _enqueue((b) => b.putChat(chat));
 }
 
+/// Кастомный промпт правила состояния этого чата. Null/пусто = встроенный.
+/// Sets the custom prompt for the scene-state snapshot of this chat.
+/// Null or empty = the built-in default prompt (rp_state.dart).
+void setChatStatePrompt(String uuid, String? prompt) {
+  final chat = findChat(uuid);
+  if (chat == null) return;
+  chat.statePrompt =
+      (prompt == null || prompt.trim().isEmpty) ? null : prompt.trim();
+  _enqueue((b) => b.putChat(chat));
+}
+
 /// Sets what the scene-state snapshot of this chat should track.
 /// Null or empty = the built-in default list (rp_state.dart).
 void setChatStateParams(String uuid, String? params) {
@@ -692,6 +711,7 @@ Future<String> exportChats() async {
       "provider": chat.provider,
       "card": chat.card,
       if (chat.cards != null) "cards": chat.cards,
+      if (chat.statePrompt != null) "statePrompt": chat.statePrompt,
       if (chat.stateParams != null) "stateParams": chat.stateParams,
       "createdAt": chat.createdAt,
       "updatedAt": chat.updatedAt,
@@ -805,6 +825,7 @@ Future<int> _import(List items, {required bool replace}) async {
           system: system,
           card: chat["card"]?.toString(),
           cards: chat["cards"]?.toString(),
+          statePrompt: chat["statePrompt"]?.toString(),
           stateParams: chat["stateParams"]?.toString(),
           createdAt: _int(chat["createdAt"]) ?? updated,
           updatedAt: updated),

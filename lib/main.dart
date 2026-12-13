@@ -2149,57 +2149,108 @@ class _ChatCardDrawerState extends State<ChatCardDrawer> {
     _snack(l10n.chatCardDeleted);
   }
 
-  /// Редактор отслеживаемых параметров состояния сцены: они зависят от
-  /// конкретного RP (внешность героев, инвентарь, отношения, ...). Пустое
-  /// поле или список по умолчанию = встроенный список (rp_state.dart).
+  /// Редактор правила состояния сцены: промпт-инструкция (шаблон с {params})
+  /// и отслеживаемые параметры. Поля предзаполнены ДЕЙСТВУЮЩИМИ значениями
+  /// (кастомными или встроенными) — захардкоженную инструкцию теперь видно
+  /// и можно изменить. Пустое поле или значение по умолчанию = встроенное
+  /// (rp_state.dart); в чат при этом пишется null.
   Future<void> _openStateParamsEditor() async {
     final l10n = AppLocalizations.of(context)!;
     final uuid = chatUuid;
     if (uuid == null) return;
-    final controller = TextEditingController(
-      text: findChat(uuid)?.stateParams ?? "",
+    final chat = findChat(uuid);
+    final promptController = TextEditingController(
+      text: chat?.statePrompt ?? defaultStatePrompt,
+    );
+    final paramsController = TextEditingController(
+      text: chat?.stateParams ?? defaultStateParams,
     );
     final saved = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
       builder: (sheetContext) {
+        // Бюджет высоты считаем от области НАД клавиатурой и вычитаем
+        // заголовок/подсказку/кнопки. Два многострочных поля с фиксированными
+        // долями экрана (как было 0.4 для одного) переполнили бы шторку.
+        // Внешнего скролла нет намеренно: многострочный TextField внутри
+        // скролла ломает курсор (см. комментарии в behavior.dart); каждое
+        // поле скроллится само внутри своего ConstrainedBox.
+        final media = MediaQuery.of(sheetContext);
+        final available = media.size.height - media.viewInsets.bottom;
+        const chrome = 240.0; // заголовок + подсказка + отступы + кнопки
+        final fields =
+            (available - chrome) < 120.0 ? 120.0 : available - chrome;
         return Padding(
           padding: EdgeInsets.only(
             left: 16,
             right: 16,
             top: 16,
-            bottom: MediaQuery.of(sheetContext).viewInsets.bottom + 16,
+            bottom: media.viewInsets.bottom + 16,
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                l10n.rpStateParamsTitle,
-                style: const TextStyle(fontWeight: FontWeight.bold),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      l10n.rpStateParamsTitle,
+                      style: const TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                  // Сброс обоих полей к встроенным значениям. setState не
+                  // нужен: TextField перерисовывается сам по уведомлению
+                  // контроллера.
+                  IconButton(
+                    tooltip: l10n.settingsParamsReset,
+                    onPressed: () {
+                      selectionHaptic();
+                      promptController.text = defaultStatePrompt;
+                      paramsController.text = defaultStateParams;
+                    },
+                    icon: const Icon(Icons.restart_alt_rounded),
+                  ),
+                ],
               ),
               const Divider(),
               Text(
-                l10n.rpStateParamsHint,
+                l10n.rpStatePromptHint('{params}'),
                 style: TextStyle(
                   fontSize: 13,
-                  color: Theme.of(
-                    sheetContext,
-                  ).colorScheme.onSurface.withAlpha(170),
+                  color: Theme.of(sheetContext)
+                      .colorScheme
+                      .onSurface
+                      .withAlpha(170),
                 ),
               ),
               const SizedBox(height: 8),
               ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxHeight: MediaQuery.of(sheetContext).size.height * 0.4,
-                ),
+                constraints: BoxConstraints(maxHeight: fields * 0.65),
                 child: TextField(
-                  controller: controller,
+                  controller: promptController,
                   autofocus: true,
                   keyboardType: TextInputType.multiline,
                   maxLines: null,
                   minLines: 3,
                   decoration: InputDecoration(
+                    labelText: l10n.rpStatePromptLabel,
+                    hintText: defaultStatePrompt,
+                    alignLabelWithHint: true,
+                    border: const OutlineInputBorder(),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              ConstrainedBox(
+                constraints: BoxConstraints(maxHeight: fields * 0.35),
+                child: TextField(
+                  controller: paramsController,
+                  keyboardType: TextInputType.multiline,
+                  maxLines: null,
+                  minLines: 2,
+                  decoration: InputDecoration(
+                    labelText: l10n.rpStateParamsLabel,
                     hintText: defaultStateParams,
                     alignLabelWithHint: true,
                     border: const OutlineInputBorder(),
@@ -2229,16 +2280,35 @@ class _ChatCardDrawerState extends State<ChatCardDrawer> {
         );
       },
     );
-    final value = controller.text.trim();
-    controller.dispose();
-    if (saved != true || !mounted) return;
+    // Текст читаем ДО dispose контроллеров.
+    final promptText = promptController.text.trim();
+    final paramsText = paramsController.text.trim();
+    promptController.dispose();
+    paramsController.dispose();
+    if (saved != true) return;
+    // Панель могли закрыть, пока шторка открыта: пишем в тот же чат по uuid,
+    // а не по mounted панели — данные принадлежат чату, не шторке.
+    if (chatUuid != uuid || findChat(uuid) == null) return;
     selectionHaptic();
+    setChatStatePrompt(
+      uuid,
+      (promptText.isEmpty || promptText == defaultStatePrompt)
+          ? null
+          : promptText,
+    );
     setChatStateParams(
       uuid,
-      (value.isEmpty || value == defaultStateParams) ? null : value,
+      (paramsText.isEmpty || paramsText == defaultStateParams)
+          ? null
+          : paramsText,
     );
     widget.refresh(() {});
-    _snack(l10n.rpStateParamsSaved);
+    if (mounted) setState(() {});
+    final ctx = mainContext ?? context;
+    if (!ctx.mounted) return;
+    ScaffoldMessenger.of(ctx).showSnackBar(
+      SnackBar(content: Text(l10n.rpStateParamsSaved), showCloseIcon: true),
+    );
   }
 
   /// Правка JSON-снимка сцены в отдельном окне.
@@ -2403,7 +2473,7 @@ class _ChatCardDrawerState extends State<ChatCardDrawer> {
                     label: Text(l10n.chatCardAdd),
                   ),
                 ),
-                if (activeCard() != null && rpStateEnabled) ...[
+                if (rpStateEnabled) ...[
                   const SizedBox(height: 16),
                   Text(
                     l10n.rpStateTitle,

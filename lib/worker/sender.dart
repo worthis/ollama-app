@@ -55,7 +55,7 @@ String systemPrompt([String? addToSystem]) {
   // Only while a card is active - a plain assistant chat must not be told
   // to emit <state> blocks. Can be switched off for non-RP cards
   // (Settings > Behavior). The tracked aspects are editable per chat.
-  if (card != null && rpStateEnabled) {
+  if (rpStateEnabled) {
     parts.add(stateInstructionFor(chatStateParams()));
   }
 
@@ -83,9 +83,10 @@ Future<List<LlmMessage>> getHistory([String? addToSystem]) async {
   // A character card keeps its own system message even if the base system
   // prompt is disabled; an addition (e.g. the voice-mode language rule)
   // must never be lost either.
-  final List<LlmMessage> history = (useSystem || rpActive || hasAddition)
-      ? [LlmMessage("system", systemPrompt(addToSystem))]
-      : [];
+  final List<LlmMessage> history =
+      (useSystem || rpActive || rpStateEnabled || hasAddition)
+          ? [LlmMessage("system", systemPrompt(addToSystem))]
+          : [];
 
   List<String> images = [];
   List<types.FileMessage> files = [];
@@ -126,7 +127,7 @@ Future<List<LlmMessage>> getHistory([String? addToSystem]) async {
   }
 
   // Inject the current state before the last user message (RP mode only).
-  if (rpActive && rpStateEnabled) injectState(history);
+  if (rpStateEnabled) injectState(history);
 
   return history;
 }

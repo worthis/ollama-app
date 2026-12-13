@@ -1056,4 +1056,15 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get rpStateParamsSaved => 'State parameters saved';
+
+  @override
+  String get rpStatePromptLabel => 'State rule prompt';
+
+  @override
+  String get rpStateParamsLabel => 'Tracked parameters';
+
+  @override
+  String rpStatePromptHint(String token) {
+    return 'Instruction sent to the model. $token is replaced with the parameters below. Empty or unchanged = built-in rule.';
+  }
 }

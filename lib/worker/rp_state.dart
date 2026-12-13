@@ -12,6 +12,14 @@ final RegExp _stateBlock = RegExp(
   caseSensitive: false,
 );
 
+const String defaultStatePrompt =
+    'IMPORTANT: At the very end of EVERY reply, you MUST append a '
+    '<state>...</state> block containing a compact JSON object that snapshots '
+    'the current scene ({params}). Keep the keys stable and update ONLY the '
+    'values as the story progresses. If the current state is empty, create the '
+    'initial snapshot from the scene so far. This block is HIDDEN from the '
+    'user - never mention it in your reply.';
+
 /// What the scene snapshot tracks when the chat has no custom list.
 /// Users can change this per chat (RP panel > scene state parameters),
 /// because the interesting aspects depend on the RP: appearance,
@@ -19,6 +27,13 @@ final RegExp _stateBlock = RegExp(
 const String defaultStateParams =
     "location, time, characters' mood, characters' clothes, "
     "interactions between characters, inventory, relationships";
+
+/// Template for the current chat's state prompt; defaults to a built-in one if not specified.
+String chatStatePrompt() {
+  final custom = findChat(chatUuid)?.statePrompt;
+  if (custom != null && custom.trim().isNotEmpty) return custom.trim();
+  return defaultStatePrompt;
+}
 
 /// The tracked aspects of the current chat; the built-in list when unset.
 String chatStateParams() {
@@ -31,12 +46,7 @@ String chatStateParams() {
 /// active, so the model keeps a hidden, up-to-date snapshot of the scene.
 /// [params] lists the aspects to track (see [chatStateParams]).
 String stateInstructionFor(String params) =>
-    '\n\nIMPORTANT STATE RULE: At the very end of EVERY reply, you MUST append a <state>...</state> block '
-    'containing a compact JSON object that snapshots the current scene '
-    '($params). Keep the keys stable and update ONLY the '
-    'values as the story progresses. If the current state is empty, create the initial '
-    'snapshot from the scene so far. This block is HIDDEN from the user - '
-    'never mention it in your reply.\n\n';
+    '\n\n${chatStatePrompt().replaceAll('{params}', params)}\n\n';
 
 /// Hidden side-request used by refreshSceneState to force a fresh snapshot.
 String stateRefreshCommandFor(String params) =>

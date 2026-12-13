@@ -2072,6 +2072,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'State parameters saved'**
   String get rpStateParamsSaved;
+
+  /// Label of the state instruction template field
+  ///
+  /// In en, this message translates to:
+  /// **'State rule prompt'**
+  String get rpStatePromptLabel;
+
+  /// Label of the tracked aspects field
+  ///
+  /// In en, this message translates to:
+  /// **'Tracked parameters'**
+  String get rpStateParamsLabel;
+
+  /// Helper above the state rule editor fields
+  ///
+  /// In en, this message translates to:
+  /// **'Instruction sent to the model. {token} is replaced with the parameters below. Empty or unchanged = built-in rule.'**
+  String rpStatePromptHint(String token);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

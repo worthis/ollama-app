@@ -1388,5 +1388,14 @@
     "rpStateParams": "State parameters",
     "rpStateParamsTitle": "Scene state parameters",
     "rpStateParamsHint": "What the snapshot should track, comma-separated. Depends on the RP: appearance, inventory, relationships... Leave empty for the default list.",
-    "rpStateParamsSaved": "State parameters saved"
+    "rpStateParamsSaved": "State parameters saved",
+    "rpStatePromptLabel": "State rule prompt",
+    "@rpStatePromptLabel": { "description": "Label of the state instruction template field" },
+    "rpStateParamsLabel": "Tracked parameters",
+    "@rpStateParamsLabel": { "description": "Label of the tracked aspects field" },
+    "rpStatePromptHint": "Instruction sent to the model. {token} is replaced with the parameters below. Empty or unchanged = built-in rule.",
+    "@rpStatePromptHint": {
+    "description": "Helper above the state rule editor fields",
+    "placeholders": { "token": { "type": "String" } }
+    }
 }
