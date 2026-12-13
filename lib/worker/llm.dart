@@ -394,12 +394,14 @@ Stream<LlmDelta> chatStream({
 Future<String> chatComplete({
   required String model,
   required List<LlmMessage> messages,
+  Map<String, dynamic>? options,
   String? provider,
 }) async {
   final buffer = StringBuffer();
   await for (final delta in chatStream(
       model: model,
       messages: messages,
+      options: options,
       provider: provider,
       cancellable: false)) {
     buffer.write(delta.content);
