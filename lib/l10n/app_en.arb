@@ -1369,7 +1369,7 @@
     "rpStateRefreshFailed": "Couldn't update scene state",
     "rpStateUpdating": "*[updating scene state...]*",
     "chatCards": "RP cards",
-    "chatCardsHint": "General rules, world and character descriptions — any number of cards. They override the global card for this chat.",
+    "chatCardsHint": "General rules, world and character descriptions for this chat.",
     "chatCardsEmpty": "No cards yet. The global card applies if set.",
     "chatCardsNeedChat": "Send the first message to create the chat, then add cards.",
     "chatCardAdd": "Add card",

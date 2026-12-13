@@ -28,10 +28,9 @@ class _ScreenSettingsBehaviorState extends State<ScreenSettingsBehavior> {
   double _repeatPenalty =
       (prefs?.getDouble("repeatPenalty") ?? 1.05).clamp(1.0, 2.0).toDouble();
   // слайдер numCtx идёт шагом 2048 (63 деления от 2048 до 131072)
-  int _numCtx =
-      (((prefs?.getInt("numCtx") ?? 32768) / 2048).round() * 2048)
-          .clamp(2048, 131072)
-          .toInt();
+  int _numCtx = (((prefs?.getInt("numCtx") ?? 32768) / 2048).round() * 2048)
+      .clamp(2048, 131072)
+      .toInt();
 
   void _saveDouble(String key, double value) => prefs?.setDouble(key, value);
 
@@ -66,13 +65,12 @@ class _ScreenSettingsBehaviorState extends State<ScreenSettingsBehavior> {
     final empty = value == null || value.trim().isEmpty;
     return InkWell(
       borderRadius: BorderRadius.circular(12),
-      onTap:
-          () => _openPromptEditor(
-            title: title,
-            initial: value ?? "",
-            hint: hint,
-            onSave: onSave,
-          ),
+      onTap: () => _openPromptEditor(
+        title: title,
+        initial: value ?? "",
+        hint: hint,
+        onSave: onSave,
+      ),
       child: Container(
         width: double.infinity,
         padding: const EdgeInsets.all(12),
@@ -107,12 +105,11 @@ class _ScreenSettingsBehaviorState extends State<ScreenSettingsBehavior> {
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontSize: 13,
-                color:
-                    empty
-                        ? Theme.of(context).colorScheme.onSurface.withAlpha(110)
-                        : Theme.of(
-                          context,
-                        ).colorScheme.onSurface.withAlpha(200),
+                color: empty
+                    ? Theme.of(context).colorScheme.onSurface.withAlpha(110)
+                    : Theme.of(
+                        context,
+                      ).colorScheme.onSurface.withAlpha(200),
               ),
             ),
           ],
@@ -175,8 +172,8 @@ class _ScreenSettingsBehaviorState extends State<ScreenSettingsBehavior> {
                   const SizedBox(width: 8),
                   Expanded(
                     child: FilledButton(
-                      onPressed:
-                          () => Navigator.of(sheetContext).pop(controller.text),
+                      onPressed: () =>
+                          Navigator.of(sheetContext).pop(controller.text),
                       child: Text(l10n.save),
                     ),
                   ),
@@ -292,25 +289,14 @@ class _ScreenSettingsBehaviorState extends State<ScreenSettingsBehavior> {
                           title: l10n.settingsSystemMessage,
                           value: prefs?.getString("system"),
                           hint: "You are a helpful assistant",
-                          onSave:
-                              (v) => prefs?.setString(
-                                "system",
-                                v.trim().isNotEmpty
-                                    ? v
-                                    : "You are a helpful assistant",
-                              ),
+                          onSave: (v) => prefs?.setString(
+                            "system",
+                            v.trim().isNotEmpty
+                                ? v
+                                : "You are a helpful assistant",
+                          ),
                         ),
                         const SizedBox(height: 12),
-                        _promptCard(
-                          title: l10n.settingsGlobalCard,
-                          value: prefs?.getString("globalCharacterCard"),
-                          hint: l10n.settingsGlobalCardHint,
-                          onSave:
-                              (v) => prefs?.setString("globalCharacterCard", v),
-                        ),
-                        const SizedBox(height: 12),
-                        // TODO(l10n): вынести подписи в app_en.arb /
-                        // app_ru.arb и перегенерировать локализацию.
                         toggle(
                           context,
                           l10n.rpStateToggle,

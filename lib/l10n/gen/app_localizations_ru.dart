@@ -1000,7 +1000,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get chatCards => 'RP карточки';
 
   @override
-  String get chatCardsHint => 'Общие правила, описания мира и персонажей — любое количество карточек. Они переопределяют глобальную карточку для этого чата.';
+  String get chatCardsHint => 'Общие правила, описания мира и персонажей для этого чата.';
 
   @override
   String get chatCardsEmpty => 'Карточек пока нет. Если задана глобальная карточка, применяется она.';

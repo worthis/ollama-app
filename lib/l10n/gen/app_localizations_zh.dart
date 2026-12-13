@@ -997,7 +997,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get chatCards => 'RP cards';
 
   @override
-  String get chatCardsHint => 'General rules, world and character descriptions — any number of cards. They override the global card for this chat.';
+  String get chatCardsHint => 'General rules, world and character descriptions for this chat.';
 
   @override
   String get chatCardsEmpty => 'No cards yet. The global card applies if set.';

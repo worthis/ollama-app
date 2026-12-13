@@ -24,13 +24,10 @@ import 'package:flutter_chat_types/flutter_chat_types.dart' as types;
 String? streamingMessageId;
 
 /// The character card that applies to the current chat: the combined text
-/// of the chat's own RP cards overrides the global one. Returns null when
-/// neither is set.
+/// of the chat's own RP cards. Returns null when neither is set.
 String? activeCard() {
   final chatCard = combinedCardText(chatCards(chatUuid));
   if (chatCard != null) return chatCard;
-  final globalCard = prefs?.getString("globalCharacterCard");
-  if (globalCard != null && globalCard.trim().isNotEmpty) return globalCard;
   return null;
 }
 

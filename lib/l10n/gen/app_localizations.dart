@@ -1956,7 +1956,7 @@ abstract class AppLocalizations {
   /// No description provided for @chatCardsHint.
   ///
   /// In en, this message translates to:
-  /// **'General rules, world and character descriptions — any number of cards. They override the global card for this chat.'**
+  /// **'General rules, world and character descriptions for this chat.'**
   String get chatCardsHint;
 
   /// No description provided for @chatCardsEmpty.
