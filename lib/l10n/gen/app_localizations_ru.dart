@@ -1063,4 +1063,37 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get emptyAiResponse => '_Пустой ответ модели — попробуйте начать разговор заново_';
+
+  @override
+  String get rpScenesTitle => 'Сцены';
+
+  @override
+  String get rpScenesHint => 'Завершите сцену — её сообщения заменятся саммари в контексте модели. Сам чат останется нетронутым.';
+
+  @override
+  String get rpScene => 'Сцена';
+
+  @override
+  String get rpSceneEnd => 'Завершить сцену';
+
+  @override
+  String get rpSceneNothing => 'После последней суммаризации нет новых сообщений';
+
+  @override
+  String get rpSceneDone => 'Сцена суммаризирована';
+
+  @override
+  String get rpSceneFailed => 'Не удалось суммаризировать сцену';
+
+  @override
+  String get rpSceneEdit => 'Саммари сцены';
+
+  @override
+  String get rpSceneSave => 'Сохранить';
+
+  @override
+  String get rpSceneRegenerate => 'Пересобрать саммари';
+
+  @override
+  String get rpSceneDelete => 'Удалить саммари (сообщения вернутся в контекст)';
 }

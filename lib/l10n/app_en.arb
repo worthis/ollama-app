@@ -1398,5 +1398,16 @@
     "emptyAiResponse": "_Empty AI response, try restarting conversation_",
     "@emptyAiResponse": {
     "description": "Shown when the model returns an empty answer"
-    }
+    },
+    "rpScenesTitle": "Scenes",
+    "rpScenesHint": "End a scene to replace its messages in the model's context with a summary. The chat itself stays untouched.",
+    "rpScene": "Scene",
+    "rpSceneEnd": "End scene",
+    "rpSceneNothing": "No new messages since the last summary",
+    "rpSceneDone": "Scene summarized",
+    "rpSceneFailed": "Couldn't summarize the scene",
+    "rpSceneEdit": "Scene summary",
+    "rpSceneSave": "Save",
+    "rpSceneRegenerate": "Regenerate summary",
+    "rpSceneDelete": "Delete summary (messages return to the context)"
 }

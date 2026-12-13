@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
+import 'rp_scenes.dart';
 import 'rp_state.dart';
 import 'rp_cards.dart';
 import 'chat_store.dart';
@@ -80,6 +81,7 @@ Future<List<LlmMessage>> getHistory([String? addToSystem]) async {
   final bool useSystem = prefs?.getBool("useSystem") ?? true;
   final bool rpActive = activeCard() != null;
   final bool hasAddition = addToSystem != null && addToSystem.trim().isNotEmpty;
+
   // A character card keeps its own system message even if the base system
   // prompt is disabled; an addition (e.g. the voice-mode language rule)
   // must never be lost either.
@@ -87,6 +89,20 @@ Future<List<LlmMessage>> getHistory([String? addToSystem]) async {
       (useSystem || rpActive || rpStateEnabled || hasAddition)
           ? [LlmMessage("system", systemPrompt(addToSystem))]
           : [];
+
+  // Finished scenes go in as one compact block instead of their messages.
+  final scenes =
+      rpActive ? finishedScenes() : const <({String id, String text})>[];
+  if (scenes.isNotEmpty) {
+    final buf = StringBuffer("<story_so_far>\n");
+    for (var i = 0; i < scenes.length; i++) {
+      buf.writeln("## Scene ${i + 1}\n${scenes[i].text}\n");
+    }
+    buf.write("</story_so_far>");
+    history.add(LlmMessage("system", buf.toString()));
+  }
+  final summarizedCut = scenes.isEmpty ? null : scenes.last.id;
+  bool inSummarized = summarizedCut != null;
 
   List<String> images = [];
   List<types.FileMessage> files = [];
@@ -105,6 +121,12 @@ Future<List<LlmMessage>> getHistory([String? addToSystem]) async {
   }
 
   for (final message in messages.reversed) {
+    // skip everything covered by summaries (oldest-first walk)
+    if (inSummarized) {
+      if (message.id == summarizedCut) inSummarized = false;
+      continue;
+    }
+
     if (message is types.ImageMessage) {
       try {
         images.add(await _imageBase64(message));
@@ -476,7 +498,9 @@ Future<String> send(String value, BuildContext context, Function setState,
 /// Regenerates the last assistant answer in place. The previous answer is
 /// removed (its scene snapshot rolls back to the previous one, since state
 /// lives in message metadata) and a fresh answer is streamed from the same
-/// history. On failure the removed answer is restored, so nothing is lost.
+/// history. A scene summary on the removed answer is carried over to the
+/// new one, so a finished scene stays finished. On failure the removed
+/// answer is restored, so nothing is lost.
 Future<void> regenerateLast(BuildContext context, Function setState) async {
   selectionHaptic();
   final messenger = ScaffoldMessenger.of(context);
@@ -487,6 +511,7 @@ Future<void> regenerateLast(BuildContext context, Function setState) async {
       messages.indexWhere((m) => m.author != user && m is types.TextMessage);
   if (a == -1) return;
   final removed = messages[a];
+  final carriedSummary = sceneSummaryOf(removed);
   final uuid = chatUuid!;
   messages.removeAt(a);
   chatAllowed = false;
@@ -546,6 +571,7 @@ Future<void> regenerateLast(BuildContext context, Function setState) async {
               text: text,
               metadata: {
                 ...?thinkingMetadata(thinking, thinkingMs),
+                if (carriedSummary != null) sceneSummaryKey: carriedSummary,
                 if (done)
                   "usage": {
                     "model": usedModel,

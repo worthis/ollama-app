@@ -181,7 +181,18 @@
     "rpStatePromptLabel",
     "rpStateParamsLabel",
     "rpStatePromptHint",
-    "emptyAiResponse"
+    "emptyAiResponse",
+    "rpScenesTitle",
+    "rpScenesHint",
+    "rpScene",
+    "rpSceneEnd",
+    "rpSceneNothing",
+    "rpSceneDone",
+    "rpSceneFailed",
+    "rpSceneEdit",
+    "rpSceneSave",
+    "rpSceneRegenerate",
+    "rpSceneDelete"
   ],
 
   "fa": [
@@ -366,7 +377,18 @@
     "rpStatePromptLabel",
     "rpStateParamsLabel",
     "rpStatePromptHint",
-    "emptyAiResponse"
+    "emptyAiResponse",
+    "rpScenesTitle",
+    "rpScenesHint",
+    "rpScene",
+    "rpSceneEnd",
+    "rpSceneNothing",
+    "rpSceneDone",
+    "rpSceneFailed",
+    "rpSceneEdit",
+    "rpSceneSave",
+    "rpSceneRegenerate",
+    "rpSceneDelete"
   ],
 
   "it": [
@@ -551,7 +573,18 @@
     "rpStatePromptLabel",
     "rpStateParamsLabel",
     "rpStatePromptHint",
-    "emptyAiResponse"
+    "emptyAiResponse",
+    "rpScenesTitle",
+    "rpScenesHint",
+    "rpScene",
+    "rpSceneEnd",
+    "rpSceneNothing",
+    "rpSceneDone",
+    "rpSceneFailed",
+    "rpSceneEdit",
+    "rpSceneSave",
+    "rpSceneRegenerate",
+    "rpSceneDelete"
   ],
 
   "tr": [
@@ -736,7 +769,18 @@
     "rpStatePromptLabel",
     "rpStateParamsLabel",
     "rpStatePromptHint",
-    "emptyAiResponse"
+    "emptyAiResponse",
+    "rpScenesTitle",
+    "rpScenesHint",
+    "rpScene",
+    "rpSceneEnd",
+    "rpSceneNothing",
+    "rpSceneDone",
+    "rpSceneFailed",
+    "rpSceneEdit",
+    "rpSceneSave",
+    "rpSceneRegenerate",
+    "rpSceneDelete"
   ],
 
   "zh": [
@@ -921,6 +965,17 @@
     "rpStatePromptLabel",
     "rpStateParamsLabel",
     "rpStatePromptHint",
-    "emptyAiResponse"
+    "emptyAiResponse",
+    "rpScenesTitle",
+    "rpScenesHint",
+    "rpScene",
+    "rpSceneEnd",
+    "rpSceneNothing",
+    "rpSceneDone",
+    "rpSceneFailed",
+    "rpSceneEdit",
+    "rpSceneSave",
+    "rpSceneRegenerate",
+    "rpSceneDelete"
   ]
 }

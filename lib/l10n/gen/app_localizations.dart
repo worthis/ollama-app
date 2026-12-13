@@ -2078,6 +2078,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'_Empty AI response, try restarting conversation_'**
   String get emptyAiResponse;
+
+  /// No description provided for @rpScenesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Scenes'**
+  String get rpScenesTitle;
+
+  /// No description provided for @rpScenesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'End a scene to replace its messages in the model\'s context with a summary. The chat itself stays untouched.'**
+  String get rpScenesHint;
+
+  /// No description provided for @rpScene.
+  ///
+  /// In en, this message translates to:
+  /// **'Scene'**
+  String get rpScene;
+
+  /// No description provided for @rpSceneEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'End scene'**
+  String get rpSceneEnd;
+
+  /// No description provided for @rpSceneNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'No new messages since the last summary'**
+  String get rpSceneNothing;
+
+  /// No description provided for @rpSceneDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Scene summarized'**
+  String get rpSceneDone;
+
+  /// No description provided for @rpSceneFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t summarize the scene'**
+  String get rpSceneFailed;
+
+  /// No description provided for @rpSceneEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Scene summary'**
+  String get rpSceneEdit;
+
+  /// No description provided for @rpSceneSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get rpSceneSave;
+
+  /// No description provided for @rpSceneRegenerate.
+  ///
+  /// In en, this message translates to:
+  /// **'Regenerate summary'**
+  String get rpSceneRegenerate;
+
+  /// No description provided for @rpSceneDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete summary (messages return to the context)'**
+  String get rpSceneDelete;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

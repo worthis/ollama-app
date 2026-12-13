@@ -27,6 +27,7 @@ import 'worker/read_aloud.dart';
 import 'worker/thinking.dart';
 import 'worker/rp_state.dart';
 import 'worker/rp_cards.dart';
+import 'worker/rp_scenes.dart';
 
 import 'package:shared_preferences/shared_preferences.dart';
 // ignore: depend_on_referenced_packages
@@ -2473,6 +2474,73 @@ class _ChatCardDrawerState extends State<ChatCardDrawer> {
     );
   }
 
+  Future<void> _openSceneEditor(String id) async {
+    final l10n = AppLocalizations.of(context)!;
+    final m = messages.firstWhere((m) => m.id == id);
+    final controller = TextEditingController(text: sceneSummaryOf(m) ?? "");
+    await showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheetContext) => Padding(
+        padding: EdgeInsets.only(
+            left: 16,
+            right: 16,
+            top: 16,
+            bottom: MediaQuery.of(sheetContext).viewInsets.bottom + 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(l10n.rpSceneEdit,
+                style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: 12),
+            TextField(
+              controller: controller,
+              minLines: 8,
+              maxLines: 16,
+              decoration: const InputDecoration(border: OutlineInputBorder()),
+            ),
+            const SizedBox(height: 12),
+            Row(children: [
+              FilledButton(
+                onPressed: () {
+                  setSceneSummary(id, controller.text);
+                  saveChat(chatUuid!, widget.refresh);
+                  Navigator.pop(sheetContext);
+                },
+                child: Text(l10n.rpSceneSave),
+              ),
+              const SizedBox(width: 8),
+              IconButton.filledTonal(
+                tooltip: l10n.rpSceneRegenerate,
+                onPressed: !chatAllowed
+                    ? null
+                    : () {
+                        Navigator.pop(sheetContext);
+                        summarizeScene(
+                            mainContext ?? context, widget.refresh, id);
+                      },
+                icon: const Icon(Icons.autorenew_rounded),
+              ),
+              const SizedBox(width: 8),
+              IconButton.filledTonal(
+                tooltip: l10n.rpSceneDelete,
+                onPressed: () {
+                  setSceneSummary(
+                      id, null); // сцена снова уходит в контекст сырой
+                  saveChat(chatUuid!, widget.refresh);
+                  Navigator.pop(sheetContext);
+                },
+                icon: const Icon(Icons.delete_outline_rounded),
+              ),
+            ]),
+          ],
+        ),
+      ),
+    );
+    controller.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -2605,6 +2673,62 @@ class _ChatCardDrawerState extends State<ChatCardDrawer> {
                                 icon: const Icon(Icons.autorenew_rounded),
                               ),
                             ],
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+                ],
+                // Scenes: summarize finished parts of the RP without
+                // touching the chat. Shown whenever a card is active -
+                // independent of rpStateEnabled (useful with state off too).
+                if (rpStateEnabled) ...[
+                  const SizedBox(height: 16),
+                  Text(l10n.rpScenesTitle,
+                      style: Theme.of(context).textTheme.titleMedium),
+                  const SizedBox(height: 4),
+                  Text(l10n.rpScenesHint,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Theme.of(context)
+                            .colorScheme
+                            .onSurface
+                            .withAlpha(150),
+                      )),
+                  const SizedBox(height: 8),
+                  ValueListenableBuilder<int>(
+                    valueListenable: rpScenesNotifier,
+                    builder: (context, _, __) {
+                      final scenes = finishedScenes();
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          for (var i = scenes.length - 1; i >= 0; i--)
+                            ListTile(
+                              contentPadding: EdgeInsets.zero,
+                              leading: const Icon(Icons.movie_outlined),
+                              title: Text("${l10n.rpScene} ${i + 1}"),
+                              subtitle: Text(scenes[i].text,
+                                  maxLines: 2, overflow: TextOverflow.ellipsis),
+                              onTap: () => _openSceneEditor(scenes[i].id),
+                            ),
+                          SizedBox(
+                            width: double.infinity,
+                            child: FilledButton.icon(
+                              onPressed:
+                                  (!hasChat || !chatAllowed || !canEndScene)
+                                      ? null
+                                      : () async {
+                                          final id = await endScene(
+                                              mainContext ?? context,
+                                              widget.refresh);
+                                          // сразу открываем саммари на проверку/правку
+                                          if (id != null && mounted)
+                                            _openSceneEditor(id);
+                                        },
+                              icon: const Icon(Icons.flag_rounded),
+                              label: Text(l10n.rpSceneEnd),
+                            ),
                           ),
                         ],
                       );

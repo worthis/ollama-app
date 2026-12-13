@@ -1061,4 +1061,37 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get emptyAiResponse => '_Empty AI response, try restarting conversation_';
+
+  @override
+  String get rpScenesTitle => 'Scenes';
+
+  @override
+  String get rpScenesHint => 'End a scene to replace its messages in the model\'s context with a summary. The chat itself stays untouched.';
+
+  @override
+  String get rpScene => 'Scene';
+
+  @override
+  String get rpSceneEnd => 'End scene';
+
+  @override
+  String get rpSceneNothing => 'No new messages since the last summary';
+
+  @override
+  String get rpSceneDone => 'Scene summarized';
+
+  @override
+  String get rpSceneFailed => 'Couldn\'t summarize the scene';
+
+  @override
+  String get rpSceneEdit => 'Scene summary';
+
+  @override
+  String get rpSceneSave => 'Save';
+
+  @override
+  String get rpSceneRegenerate => 'Regenerate summary';
+
+  @override
+  String get rpSceneDelete => 'Delete summary (messages return to the context)';
 }
