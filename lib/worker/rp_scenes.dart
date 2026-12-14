@@ -2,8 +2,7 @@
 //
 // "End scene" summarizes everything from the previous summary (or the
 // start of the chat) to the newest message. The text is stored in the
-// metadata of the LAST message of the scene (key "sceneSummary") - the
-// same pattern as the <state> snapshot. The chat is never cleared:
+// metadata of the LAST message of the scene (key "sceneSummary").
 // getHistory() replaces finished scenes with one <story_so_far> block.
 
 import 'dart:convert';
@@ -15,6 +14,7 @@ import 'package:flutter_chat_types/flutter_chat_types.dart' as types;
 import 'package:ollama_app/l10n/gen/app_localizations.dart';
 
 import '../main.dart';
+import 'chat_store.dart';
 import 'haptic.dart';
 import 'llm.dart';
 import 'rp_state.dart';
@@ -28,12 +28,14 @@ const String sceneSummaryKey = "sceneSummary";
 /// Bumped whenever a summary is added, edited or removed (drawer rebuilds).
 final ValueNotifier<int> rpScenesNotifier = ValueNotifier<int>(0);
 
+/// Progress of a running summarization ("part i/N"), null when idle.
+final ValueNotifier<String?> rpSceneProgress = ValueNotifier<String?>(null);
+
 String? sceneSummaryOf(types.Message m) {
   final s = m.metadata?[sceneSummaryKey];
   return (s is String && s.trim().isNotEmpty) ? s : null;
 }
 
-/// Finished scenes, oldest first.
 List<({String id, String text})> finishedScenes() {
   final result = <({String id, String text})>[];
   for (final m in messages.reversed) {
@@ -43,7 +45,6 @@ List<({String id, String text})> finishedScenes() {
   return result;
 }
 
-/// Newest text message = the end of the current scene.
 String? newestTextId() {
   for (final m in messages) {
     if (m is types.TextMessage) return m.id;
@@ -51,12 +52,15 @@ String? newestTextId() {
   return null;
 }
 
-/// The current scene has something new after the last summary.
+/// The current scene has something new after the last summary AND contains
+/// at least one character reply (a lone just-sent user message is not a scene).
 bool get canEndScene {
   final id = newestTextId();
   if (id == null) return false;
   final m = messages.firstWhere((m) => m.id == id);
-  return sceneSummaryOf(m) == null;
+  if (sceneSummaryOf(m) != null) return false;
+  return sceneMessages(id)
+      .any((m) => m is types.TextMessage && m.author.id != user.id);
 }
 
 /// Messages of the scene ending at [carrierId], oldest first: the carrier
@@ -72,13 +76,12 @@ List<types.Message> sceneMessages(String carrierId) {
       }
       continue;
     }
-    if (sceneSummaryOf(m) != null) break; // previous scene's boundary
+    if (sceneSummaryOf(m) != null) break;
     result.add(m);
   }
   return result.reversed.toList();
 }
 
-/// Stores / replaces / removes (text == null or empty) a scene summary.
 void setSceneSummary(String messageId, String? text) {
   final i = messages.indexWhere((m) => m.id == messageId);
   if (i == -1) return;
@@ -95,38 +98,38 @@ void setSceneSummary(String messageId, String? text) {
   rpScenesNotifier.value++;
 }
 
-/// Re-anchors a summary when its carrier message is deleted: the next
-/// older text message becomes the boundary (merging into an older scene's
-/// summary when it already has one), so the plot is never lost silently.
-void reanchorSceneSummary(String deletedId) {
-  final i = messages.indexWhere((m) => m.id == deletedId);
-  if (i == -1) return;
-  final s = sceneSummaryOf(messages[i]);
-  if (s == null) return;
-  for (var j = i + 1; j < messages.length; j++) {
-    final m = messages[j];
-    if (m is! types.TextMessage) continue;
-    final older = sceneSummaryOf(m);
-    setSceneSummary(m.id, older == null ? s : "$older\n\n$s");
-    return;
+/// Re-anchors summaries of deleted carriers onto the nearest surviving older
+/// text message, so the plot is never lost silently. Call AFTER the
+/// removal. [removed] is newest-first (like [messages]); [cutIndex] is the
+/// position of the cut in [messages] AFTER removal. Collapsing boundaries
+/// merges scenes into one - an acceptable degradation.
+void reanchorRemovedSummaries(List<types.Message> removed, int cutIndex) {
+  final older = messages.skip(cutIndex).whereType<types.TextMessage>();
+  final all = messages.whereType<types.TextMessage>();
+  final types.TextMessage? target =
+      older.isNotEmpty ? older.first : (all.isNotEmpty ? all.last : null);
+  if (target == null) return; // chat emptied - nowhere to carry the plot
+  for (final m in removed.reversed) {
+    final s = sceneSummaryOf(m);
+    if (s == null) continue;
+    final prev = sceneSummaryOf(target);
+    setSceneSummary(target.id, prev == null ? s : "$prev\n\n$s");
   }
 }
 
 // --- summarization pipeline -------------------------------------------------
-// Faithfulness first: the model must extract events WITH source message
-// numbers before writing prose, every message must reach the model (chunks
-// sized to the context window), and sampling is near-deterministic.
 
-/// Max transcript characters per request part. Sized so that one part plus
-/// the system prompt and the generated events/summary comfortably fit the
-/// model's configured num_ctx - we rely on the user's setting and never
-/// override it (num_ctx is left out on purpose: sending a larger one
-/// forces the server to reserve VRAM for nothing).
-const int _chunkChars = 9000;
+/// Chunk budget derived from the effective context window, so EVERY message
+/// actually reaches the model. ~3 chars/token, conservative for CYR/CJK.
+int _chunkCharsFor() {
+  final ctx = (prefs?.getBool("useCustomParams") ?? false)
+      ? (prefs?.getInt("numCtx") ?? 4096)
+      : 4096; // server default is unknown; stay conservative
+  const reserve = 1500; // system prompt + generated events/summary
+  final tokens = (ctx - reserve).clamp(512, ctx);
+  return tokens * 3;
+}
 
-/// Near-deterministic, factual sampling. num_ctx is NOT set here: the
-/// model's configured window (from Settings > Behavior) is used as-is,
-/// and chunking below guarantees every request fits it.
 Map<String, dynamic> _summaryOptions() {
   return {"temperature": 0.2, "top_p": 0.9};
 }
@@ -171,14 +174,10 @@ const String _mergerSystem =
     '- Language of the events, third person, past tense, plain text.\n'
     'Output ONLY the summary text: no tags, no headings, no comments.';
 
-final RegExp _eventsBlock = RegExp(
-  r'<events>([\s\S]*?)</events>',
-  caseSensitive: false,
-);
-final RegExp _summaryBlock = RegExp(
-  r'<summary>([\s\S]*?)</summary>',
-  caseSensitive: false,
-);
+final RegExp _eventsBlock =
+    RegExp(r'<events>([\s\S]*?)</events>', caseSensitive: false);
+final RegExp _summaryBlock =
+    RegExp(r'<summary>([\s\S]*?)</summary>', caseSensitive: false);
 
 String _clean(String resp) =>
     splitState(splitThinking(resp).answer).answer.trim();
@@ -193,7 +192,6 @@ String _parseSummary(String resp) {
   final clean = _clean(resp);
   final m = _summaryBlock.firstMatch(clean);
   if (m != null) return m.group(1)!.trim();
-  // model ignored the format: strip the tags, take the text as is
   return clean
       .replaceAll(RegExp(r'</?(events|summary)>', caseSensitive: false), '')
       .trim();
@@ -202,6 +200,7 @@ String _parseSummary(String resp) {
 /// Numbered transcript lines, split into parts of whole messages. Numbering
 /// is global across parts so event citations stay meaningful.
 List<String> _transcriptChunks(List<types.Message> scene) {
+  final chunkChars = _chunkCharsFor();
   final lines = <String>[];
   var n = 0;
   for (final m in scene) {
@@ -217,7 +216,7 @@ List<String> _transcriptChunks(List<types.Message> scene) {
   final chunks = <String>[];
   final buf = StringBuffer();
   for (final line in lines) {
-    if (buf.isNotEmpty && buf.length + line.length > _chunkChars) {
+    if (buf.isNotEmpty && buf.length + line.length > chunkChars) {
       chunks.add(buf.toString());
       buf.clear();
     }
@@ -226,6 +225,49 @@ List<String> _transcriptChunks(List<types.Message> scene) {
   }
   if (buf.isNotEmpty) chunks.add(buf.toString());
   return chunks;
+}
+
+Future<String> _mergeRequest(String input) async {
+  final resp = await chatComplete(
+    model: model!,
+    options: _summaryOptions(),
+    messages: [
+      LlmMessage("system", _mergerSystem),
+      LlmMessage("user", input),
+    ],
+  );
+  return _parseSummary(resp);
+}
+
+/// Reduce step, chunked so the merge input fits the window too:
+/// merge batches first, then merge the partial summaries.
+Future<String> _mergeEvents(List<String> events) async {
+  final budget = _chunkCharsFor();
+  final joined = events.join("\n\n");
+  if (joined.length <= budget) {
+    return _mergeRequest(
+        "Event lists of the scene parts, in chronological order:\n\n$joined");
+  }
+  final partial = <String>[];
+  final buf = StringBuffer();
+  Future<void> flush() async {
+    if (buf.isEmpty) return;
+    partial.add(await _mergeRequest(
+        "Event lists of the scene parts, in chronological order:\n\n$buf"));
+    buf.clear();
+  }
+
+  for (final e in events) {
+    if (generationCancelled) return "";
+    if (buf.isNotEmpty && buf.length + e.length > budget) await flush();
+    if (buf.isNotEmpty) buf.write("\n\n");
+    buf.write(e);
+  }
+  await flush();
+  if (generationCancelled) return "";
+  return _mergeRequest(
+      "Event lists of the scene parts, in chronological order:\n\n"
+      "${partial.join("\n\n")}");
 }
 
 Future<String> _requestSceneSummary(String carrierId) async {
@@ -251,8 +293,9 @@ Future<String> _requestSceneSummary(String carrierId) async {
   // so EVERY message is actually read - no tail-only coverage.
   final events = <String>[];
   for (var i = 0; i < chunks.length; i++) {
-    final input =
-        "Part ${i + 1} of ${chunks.length} of the scene transcript. "
+    if (generationCancelled) return ""; // Stop aborts between parts
+    rpSceneProgress.value = "${i + 1}/${chunks.length}";
+    final input = "Part ${i + 1} of ${chunks.length} of the scene transcript. "
         "Extract events from THIS part only.\n"
         "<transcript>\n${chunks[i]}\n</transcript>";
     final resp = await chatComplete(
@@ -265,18 +308,10 @@ Future<String> _requestSceneSummary(String carrierId) async {
     );
     events.add(_parseEvents(resp));
   }
-  final input =
-      "Event lists of the scene parts, in chronological order:\n\n${events.join("\n\n")}";
-  final resp = await chatComplete(
-    model: model!,
-    options: _summaryOptions(),
-    messages: [LlmMessage("system", _mergerSystem), LlmMessage("user", input)],
-  );
-  return _parseSummary(resp);
+  rpSceneProgress.value = null;
+  return _mergeEvents(events);
 }
 
-/// (Re)builds the summary of the scene ending at [carrierId].
-/// On failure the previous summary (if any) is kept.
 Future<bool> summarizeScene(
   BuildContext context,
   Function setState,
@@ -285,12 +320,20 @@ Future<bool> summarizeScene(
   selectionHaptic();
   final messenger = ScaffoldMessenger.of(context);
   final l10n = AppLocalizations.of(context)!;
-  if (!chatAllowed || model == null || chatUuid == null) return false;
+  if (!chatRpMode(chatUuid)) return false;
+  if (!chatAllowed || chatUuid == null) return false;
+  if (model == null) {
+    messenger.showSnackBar(
+      SnackBar(content: Text(l10n.rpSceneNoModel), showCloseIcon: true),
+    );
+    return false;
+  }
   final uuid = chatUuid!;
   chatAllowed = false;
   setState(() {});
   try {
     final text = await _requestSceneSummary(carrierId);
+    if (generationCancelled) return false;
     if (text.isEmpty) {
       messenger.showSnackBar(
         SnackBar(content: Text(l10n.rpSceneFailed), showCloseIcon: true),
@@ -314,14 +357,15 @@ Future<bool> summarizeScene(
     );
     return false;
   } finally {
+    rpSceneProgress.value = null;
     chatAllowed = true;
     setState(() {});
   }
 }
 
-/// "End scene" button: summarize the current scene, return its carrier id.
 Future<String?> endScene(BuildContext context, Function setState) async {
   final l10n = AppLocalizations.of(context)!;
+  if (!chatRpMode(chatUuid)) return null;
   final id = newestTextId();
   if (id == null || !canEndScene) {
     ScaffoldMessenger.of(context).showSnackBar(

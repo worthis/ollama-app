@@ -21,6 +21,8 @@ import '../main.dart';
 import 'chat_store.dart';
 import 'haptic.dart';
 import 'setter.dart';
+import 'rp_scenes.dart';
+import 'rp_state.dart';
 
 /// Text that "Copy" puts on the clipboard, or null if there is none.
 String? _copyText(types.Message message) {
@@ -96,6 +98,10 @@ void _editMessage(
   final index = messages.indexWhere((m) => m.id == message.id);
   if (index == -1) return;
   messages[index] = message.copyWith(text: input);
+  if (message.author.id != user.id) {
+    final st = splitState(input).state;
+    if (st != null) attachState(message.id, st);
+  }
   if (chatUuid != null) saveChat(chatUuid!, setState);
   setState(() {});
 }
@@ -117,13 +123,17 @@ void _deleteMessages(
   final title = chat?.title ?? "";
   final before = List.of(messages);
 
-  // newest first: everything below the message has a smaller index
+  final removedMsgs =
+      andBelow ? messages.sublist(0, index + 1) : [messages[index]];
+  final cut = andBelow ? 0 : index;
   if (andBelow) {
     messages.removeRange(0, index + 1);
   } else {
     messages.removeAt(index);
   }
-  // an emptied chat is deleted by saveChat
+  // carry scene summaries onto surviving messages so the plot is not lost
+  reanchorRemovedSummaries(removedMsgs, cut);
+  updateRpStateNotifier();
   saveChat(uuid, setState);
   setState(() {});
 
@@ -140,11 +150,12 @@ void _deleteMessages(
               label: l10n.undo,
               onPressed: () {
                 if (!chatAllowed) return;
-                // another chat is open by now; leave it
                 if (chatUuid != uuid && chatUuid != null) return;
                 if (findChat(uuid) == null) createChat(uuid, title);
                 chatUuid = uuid;
                 messages = before;
+                updateRpStateNotifier();
+                rpScenesNotifier.value++;
                 saveChat(uuid, setState);
                 setState(() {});
               })))
@@ -156,7 +167,6 @@ void _deleteMessages(
       return;
     }
     _pendingUndos.remove(uuid);
-    // runs after any restoring save, so restored files are kept
     cleanUpChatFiles(uuid);
   });
 }

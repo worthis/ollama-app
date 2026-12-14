@@ -276,12 +276,6 @@ class AppLocalizationsTr extends AppLocalizations {
   String get settingsSystemMessage => 'Sistem mesajı';
 
   @override
-  String get settingsUseSystem => 'Sistem mesajını kullan';
-
-  @override
-  String get settingsUseSystemDescription => 'Yukarıdaki sistem mesajını ayarlamayı devre dışı bırakır ve bunun yerine modelin mesajını kullanır. Model dosyaları olan modeller için yararlı olabilir';
-
-  @override
   String get settingsDisableMarkdown => 'Markdown\'\'ı devre dışı bırak';
 
   @override
@@ -971,7 +965,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get rpStateToggle => 'Scene state (RP)';
 
   @override
-  String get rpStateToggleDescription => 'The model keeps a hidden <state> JSON snapshot of the scene and updates it with every reply. Turn off for non-RP chats with a card.';
+  String get rpStateToggleDescription => 'RP Mode: The model keeps a hidden <state> JSON snapshot of the scene and updates it with every reply.';
 
   @override
   String get rpStateRefresh => 'Refresh scene state';
@@ -1094,4 +1088,18 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get rpSceneDelete => 'Delete summary (messages return to the context)';
+
+  @override
+  String get rpModeToggle => 'Roleplay mode';
+
+  @override
+  String get rpModeToggleHint => 'Scene state and scene summaries. Works without character cards too.';
+
+  @override
+  String rpSceneProgress(String part) {
+    return 'Summarizing scene… part $part';
+  }
+
+  @override
+  String get rpSceneNoModel => 'Select a model first';
 }

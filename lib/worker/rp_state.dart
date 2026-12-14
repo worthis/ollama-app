@@ -5,6 +5,7 @@ import 'package:flutter_chat_types/flutter_chat_types.dart' as types;
 import '../main.dart';
 import 'chat_store.dart';
 import 'llm.dart';
+import 'rp_cards.dart';
 
 /// A complete <state>...</state> block carrying a JSON scene snapshot.
 final RegExp _stateBlock = RegExp(
@@ -48,8 +49,6 @@ String chatStateParams() {
 String stateInstructionFor(String params) =>
     '\n\n${chatStatePrompt().replaceAll('{params}', params)}\n\n';
 
-/// Команда принудительного обновления: передаёт текущий снимок и просит
-/// сверить его с последними событиями и вернуть обновлённый блок.
 String stateRefreshCommandFor(String params, Map<String, dynamic>? current) =>
     'This is the last saved scene state snapshot:\n'
     '<state>\n${jsonEncode(current ?? const <String, dynamic>{})}\n</state>\n\n'
@@ -60,27 +59,21 @@ String stateRefreshCommandFor(String params, Map<String, dynamic>? current) =>
     'block containing the updated compact JSON object. '
     'No prose, NO explanation, nothing else.';
 
-/// Whether the hidden scene snapshot is maintained. A card can be used for
-/// non-RP purposes too ("translator", "editor", ...), so the state machinery
-/// can be switched off in Settings > Behavior (prefs key "rpStateEnabled").
+/// Sub-toggle INSIDE RP mode: a card can be used for non-RP purposes too,
+/// so the hidden snapshot can be switched off (Settings > Behavior) while
+/// scenes keep working. Whether RP runs at all is the per-chat [chatRpMode].
 bool get rpStateEnabled => prefs?.getBool("rpStateEnabled") ?? true;
 
-/// Обновляет ValueNotifier с текущим состоянием
 void updateRpStateNotifier() {
   rpStateNotifier.value = currentState();
 }
 
 /// Splits a raw answer into the visible text and an optional state snapshot.
 ///
-/// Every complete <state>...</state> block is removed from the text and the
-/// last valid JSON object becomes the new snapshot. An unfinished block
-/// (still streaming) is hidden from the answer as well; with [streaming]
-/// even a partially streamed opening tag ("<", "<st", ...) at the very end
-/// is hidden, so the block never flickers in the chat. Call it once more
-/// with [streaming] = false when the answer is complete: a trailing partial
-/// tag that never became a block is then shown as the literal text it is.
-/// Invalid JSON is ignored, so a malformed block never breaks the previous
-/// state.
+/// Complete <state>...</state> blocks are removed and the last valid JSON
+/// object becomes the snapshot. An unfinished block is hidden ONLY while
+/// [streaming]: once the answer is complete, an unclosed opener is shown as
+/// literal text instead of silently discarding everything after it.
 ({String answer, Map<String, dynamic>? state}) splitState(
   String text, {
   bool streaming = false,
@@ -96,10 +89,9 @@ void updateRpStateNotifier() {
     return '';
   });
   final open = answer.toLowerCase().lastIndexOf('<state>');
-  if (open >= 0) {
+  if (open >= 0 && streaming) {
     answer = answer.substring(0, open);
   } else if (streaming) {
-    // hide a partially streamed opening tag at the end of the answer
     const tag = '<state>';
     final lower = answer.toLowerCase();
     for (var len = tag.length - 1; len > 0; len--) {
@@ -138,30 +130,26 @@ void attachState(String messageId, Map<String, dynamic> state) {
   updateRpStateNotifier();
 }
 
-/// Appends the current scene snapshot to the LAST user message, so the
-/// model sees the latest state without it piling up in the chat.
-/// It is appended as user content (tagged as system data), NOT inserted as
-/// a mid-history "system" message: Qwen and other strict chat templates
-/// (vLLM, LM Studio, llama.cpp OpenAI endpoints) only accept a system
-/// message at the very start of the conversation.
+/// Appends the current snapshot to the LAST user message (user content tagged
+/// as system data, NOT a mid-history system message: strict chat templates
+/// only accept system at the very start). The card hint is added only when a
+/// card actually exists, so a card-less RP is not told about a missing block.
 void injectState(List<LlmMessage> history) {
-  // Always anchor the <state> pattern while RP is active. With no current
-  // snapshot (fresh chat or after a reset) inject an empty object so the
-  // model still sees the exact tag format and initializes a new snapshot,
-  // instead of mimicking the state-less history and dropping the block.
   final state = currentState() ?? const <String, dynamic>{};
   final lastUser = history.lastIndexWhere((m) => m.role == "user");
   if (lastUser < 0) return;
-  
+
+  final cardHint = combinedCardText(chatCards(chatUuid)) != null
+      ? ' Do not forget the information in the <character_card> block.'
+      : '';
   final last = history[lastUser];
   history[lastUser] = LlmMessage(
     "user",
     "${last.content}\n\n"
-    "<state>\n${jsonEncode(state)}\n</state>\n\n"
-    "[System Note: the <state> block above is a hidden scene snapshot - "
-    "system data, not user speech. Do NOT forget to add new <state> "
-    "block according to the RULES! Do not forget information "
-    "in <character_card> block.]",
+        "<state>\n${jsonEncode(state)}\n</state>\n\n"
+        "[System note: the <state> block above is hidden scene data, not the "
+        "user's speech. Update it and append the new <state> block at the end "
+        "of your reply, as instructed in the system prompt.$cardHint]",
     last.images,
   );
 }

@@ -40,6 +40,10 @@ class ChatInfo {
   String? provider;
   String? system;
 
+  /// RP mode of this chat. Null = legacy auto (cards present => RP on).
+  /// An explicit true/false is the user's choice and always wins.
+  bool? rpMode;
+
   /// Legacy single character card. Kept in sync with [cards] (the combined
   /// text of all cards) so exports stay readable by older app versions.
   String? card;
@@ -63,6 +67,7 @@ class ChatInfo {
       this.model,
       this.provider,
       this.system,
+      this.rpMode,
       this.card,
       this.cards,
       this.statePrompt,
@@ -78,6 +83,9 @@ class ChatInfo {
       model: map["model"]?.toString(),
       provider: map["provider"]?.toString(),
       system: map["system"]?.toString(),
+      rpMode: map["rp_mode"] is bool
+          ? map["rp_mode"] as bool
+          : (map["rp_mode"] is int ? map["rp_mode"] == 1 : null),
       card: map["card"]?.toString(),
       cards: map["cards"]?.toString(),
       statePrompt: map["state_prompt"]?.toString(),
@@ -91,6 +99,7 @@ class ChatInfo {
         "model": model,
         "provider": provider,
         "system": system,
+        "rp_mode": rpMode == null ? null : (rpMode! ? 1 : 0),
         "card": card,
         "cards": cards,
         "state_prompt": statePrompt,
@@ -184,7 +193,7 @@ class _SqliteBackend implements _Backend {
     final db = await factory.openDatabase(
         "${directory.path}${Platform.pathSeparator}chats.db",
         options: OpenDatabaseOptions(
-            version: 4,
+            version: 5,
             onCreate: (db, version) async {
               await db.execute("""
                 CREATE TABLE chats (
@@ -193,6 +202,7 @@ class _SqliteBackend implements _Backend {
                   model TEXT,
                   provider TEXT,
                   system TEXT,
+                  rp_mode INTEGER,
                   card TEXT,
                   cards TEXT,
                   state_prompt TEXT,
@@ -225,6 +235,9 @@ class _SqliteBackend implements _Backend {
               }
               if (oldVersion < 4) {
                 await _addColumn(db, "chats", "state_prompt", "TEXT");
+              }
+              if (oldVersion < 5) {
+                await _addColumn(db, "chats", "rp_mode", "INTEGER");
               }
             }));
     final attachments =
@@ -597,7 +610,7 @@ void renameChat(String uuid, String title) {
   _enqueue((b) => b.putChat(chat));
 }
 
-/// Sets the per-chat character card. Null or empty = use global card.
+/// Sets the per-chat character card.
 void setChatCard(String uuid, String? card) {
   final chat = findChat(uuid);
   if (chat == null) return;
@@ -608,7 +621,6 @@ void setChatCard(String uuid, String? card) {
 /// Sets the per-chat RP cards ([cards] is a JSON list, see rp_cards.dart).
 /// [legacyCard] is the combined text of all cards, kept in the old `card`
 /// field so older app versions and exports still see the character.
-/// Both null or empty = no cards, the global card applies.
 void setChatCards(String uuid, String? cards, String? legacyCard) {
   final chat = findChat(uuid);
   if (chat == null) return;
@@ -637,6 +649,25 @@ void setChatStateParams(String uuid, String? params) {
   chat.stateParams =
       (params == null || params.trim().isEmpty) ? null : params.trim();
   _enqueue((b) => b.putChat(chat));
+}
+
+/// RP mode switch of this chat. Null = auto (derive from cards).
+void setChatRpMode(String uuid, bool? value) {
+  final chat = findChat(uuid);
+  if (chat == null) return;
+  chat.rpMode = value;
+  _enqueue((b) => b.putChat(chat));
+}
+
+/// Whether RP machinery (state + scenes) runs for chat [uuid].
+/// Legacy auto: chats that already have cards keep RP on; an explicit user
+/// choice always wins. Cards are NOT required for RP.
+bool chatRpMode(String? uuid) {
+  final chat = findChat(uuid);
+  if (chat == null) return false;
+  if (chat.rpMode != null) return chat.rpMode!;
+  return (chat.cards?.trim().isNotEmpty ?? false) ||
+      (chat.card?.trim().isNotEmpty ?? false);
 }
 
 /// Deletes chat [uuid]. With [keepFiles] its images and files stay on disk
@@ -709,7 +740,8 @@ Future<String> exportChats() async {
       "uuid": chat.uuid,
       "model": chat.model,
       "provider": chat.provider,
-      "card": chat.card,
+      if (chat.rpMode != null) "rpMode": chat.rpMode,
+      if (chat.card != null) "card": chat.card,
       if (chat.cards != null) "cards": chat.cards,
       if (chat.statePrompt != null) "statePrompt": chat.statePrompt,
       if (chat.stateParams != null) "stateParams": chat.stateParams,
@@ -823,6 +855,7 @@ Future<int> _import(List items, {required bool replace}) async {
           model: chat["model"]?.toString(),
           provider: chat["provider"]?.toString(),
           system: system,
+          rpMode: chat["rpMode"] is bool ? chat["rpMode"] as bool : null,
           card: chat["card"]?.toString(),
           cards: chat["cards"]?.toString(),
           statePrompt: chat["statePrompt"]?.toString(),

@@ -78,8 +78,7 @@
   "settingsHost": "Адрес хоста",
   "settingsHostValid": "Хост доступен",
   "settingsHostChecking": "Проверка...",
-  "settingsSystemMessage": "Системное сообщение",
-  "settingsUseSystem": "Использовать системный промпт",
+  "settingsSystemMessage": "Инструкция по-умолчанию (обычные чаты)",
   "settingsDisableMarkdown": "Отключить Markdown",
   "settingsGenerateTitles": "Генерировать названия чатов",
   "settingsEnableEditing": "Разрешить редактирование",
@@ -392,7 +391,7 @@
   "rpStateResetDone": "Состояние сброшено",
   "rpRegenerate": "Перегенерировать",
   "rpStateToggle": "Состояние сцены (RP)",
-  "rpStateToggleDescription": "Модель ведёт скрытый JSON-снимок сцены <state> и обновляет его в каждом ответе. Выключите для обычных чатов с карточкой.",
+  "rpStateToggleDescription": "Внутри RP-режима модель ведёт скрытый JSON-снимок сцены <state> и обновляет его в каждом ответе.",
   "rpStateRefresh": "Обновить состояние сцены",
   "rpStateRefreshDone": "Состояние сцены обновлено",
   "rpStateRefreshFailed": "Не удалось обновить состояние сцены",
@@ -432,5 +431,9 @@
   "rpSceneEdit": "Саммари сцены",
   "rpSceneSave": "Сохранить",
   "rpSceneRegenerate": "Пересобрать саммари",
-  "rpSceneDelete": "Удалить саммари (сообщения вернутся в контекст)"
+  "rpSceneDelete": "Удалить саммари (сообщения вернутся в контекст)",
+  "rpModeToggle": "Режим RP",
+  "rpModeToggleHint": "Состояние сцены и саммари сцен. Работает и без карточек персонажей.",
+  "rpSceneProgress": "Саммари сцены… часть {part}",
+  "rpSceneNoModel": "Сначала выберите модель"
 }

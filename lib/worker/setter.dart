@@ -11,6 +11,8 @@ import 'clients.dart';
 import 'llm.dart';
 import 'model_picker.dart';
 import 'servers.dart';
+import 'rp_state.dart';
+import 'rp_scenes.dart';
 
 import 'package:ollama_app/l10n/gen/app_localizations.dart';
 
@@ -58,14 +60,15 @@ void selectModel(
     return;
   }
   final messenger = ScaffoldMessenger.of(context);
-  final failedText = AppLocalizations.of(context)!.settingsHostInvalid("timeout");
+  final failedText =
+      AppLocalizations.of(context)!.settingsHostInvalid("timeout");
   try {
     await preloadModel(picked.server, picked.name);
   } catch (_) {
     // another model was picked meanwhile
     if (model != picked.name || modelProvider != picked.server.id) return;
-    messenger.showSnackBar(
-        SnackBar(content: Text(failedText), showCloseIcon: true));
+    messenger
+        .showSnackBar(SnackBar(content: Text(failedText), showCloseIcon: true));
     setState(() {
       model = null;
       chatAllowed = false;
@@ -73,8 +76,7 @@ void selectModel(
   }
 }
 
-void addModel(
-    BuildContext context, Function setState, LlmServer server) async {
+void addModel(BuildContext context, Function setState, LlmServer server) async {
   final ollamaClient = ollamaClientFor(server);
   bool canceled = false;
   bool networkError = false;
@@ -230,29 +232,29 @@ void addModel(
           return SafeArea(
               top: false,
               child: PopScope(
-              canPop: false,
-              child: Container(
-                  width: double.infinity,
-                  padding: EdgeInsets.only(
-                      left: 16,
-                      right: 16,
-                      top: 16,
-                      bottom: desktopLayout(context) ? 16 : 0),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        percent == null
-                            ? AppLocalizations.of(context)!
-                                .modelDialogAddDownloadPercentLoading
-                            : AppLocalizations.of(context)!
-                                .modelDialogAddDownloadPercent(
-                                    (percent * 100).round().toString()),
-                      ),
-                      const Padding(padding: EdgeInsets.only(top: 8)),
-                      LinearProgressIndicator(value: percent),
-                    ],
-                  ))));
+                  canPop: false,
+                  child: Container(
+                      width: double.infinity,
+                      padding: EdgeInsets.only(
+                          left: 16,
+                          right: 16,
+                          top: 16,
+                          bottom: desktopLayout(context) ? 16 : 0),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            percent == null
+                                ? AppLocalizations.of(context)!
+                                    .modelDialogAddDownloadPercentLoading
+                                : AppLocalizations.of(context)!
+                                    .modelDialogAddDownloadPercent(
+                                        (percent * 100).round().toString()),
+                          ),
+                          const Padding(padding: EdgeInsets.only(top: 8)),
+                          LinearProgressIndicator(value: percent),
+                        ],
+                      ))));
         });
       });
   try {
@@ -361,9 +363,8 @@ StoredMessage? storedMessage(types.Message message) {
         size: message.size.toInt(),
         content: message.metadata?["text"]?.toString() ?? "",
         createdAt: message.createdAt,
-        dataPath: (!kIsWeb && message.uri != message.name)
-            ? message.uri
-            : null);
+        dataPath:
+            (!kIsWeb && message.uri != message.name) ? message.uri : null);
   } else if (message is types.ImageMessage) {
     final uri = message.uri;
     final inline = uri.startsWith("data:");
@@ -447,13 +448,23 @@ void loadChat(String uuid, Function setState) async {
   model = null;
   setState(() {});
   final stored = await chatMessages(uuid);
-  // another chat was opened meanwhile
   if (chatUuid != uuid) return;
   messages = stored.reversed.map(chatMessage).toList();
   model = chat.model;
-  // chats of older versions store "ollama", "openai" or nothing
   modelProvider =
       serverById(chat.provider)?.id ?? chat.provider ?? legacyOllamaId;
+
+  // Legacy migration: pin the derived RP mode once, so card-less RP chats
+  // that already carry snapshots/summaries keep them after the update.
+  if (chat.rpMode == null) {
+    final hasRpArtifacts = messages.any((m) =>
+        m.metadata?.containsKey("state") == true ||
+        m.metadata?.containsKey(sceneSummaryKey) == true);
+    if (hasRpArtifacts) setChatRpMode(uuid, true);
+  }
+  updateRpStateNotifier();
+  rpScenesNotifier.value++;
+
   setState(() {});
   refreshThinkingSupport(setState);
 }

@@ -582,20 +582,8 @@ abstract class AppLocalizations {
   /// Text displayed as description for system message input
   ///
   /// In en, this message translates to:
-  /// **'System message'**
+  /// **'Default instruction (plain chats)'**
   String get settingsSystemMessage;
-
-  /// Text displayed as description for use system message toggle
-  ///
-  /// In en, this message translates to:
-  /// **'Use system message'**
-  String get settingsUseSystem;
-
-  /// Description of the use system message toggle
-  ///
-  /// In en, this message translates to:
-  /// **'Disables setting the system message above and use the one of the model instead. Can be useful for models with model files'**
-  String get settingsUseSystemDescription;
 
   /// Text displayed as description for disable markdown toggle
   ///
@@ -1902,7 +1890,7 @@ abstract class AppLocalizations {
   /// No description provided for @rpStateToggleDescription.
   ///
   /// In en, this message translates to:
-  /// **'The model keeps a hidden <state> JSON snapshot of the scene and updates it with every reply. Turn off for non-RP chats with a card.'**
+  /// **'RP Mode: The model keeps a hidden <state> JSON snapshot of the scene and updates it with every reply.'**
   String get rpStateToggleDescription;
 
   /// No description provided for @rpStateRefresh.
@@ -2144,6 +2132,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Delete summary (messages return to the context)'**
   String get rpSceneDelete;
+
+  /// No description provided for @rpModeToggle.
+  ///
+  /// In en, this message translates to:
+  /// **'Roleplay mode'**
+  String get rpModeToggle;
+
+  /// No description provided for @rpModeToggleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Scene state and scene summaries. Works without character cards too.'**
+  String get rpModeToggleHint;
+
+  /// No description provided for @rpSceneProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Summarizing scene… part {part}'**
+  String rpSceneProgress(String part);
+
+  /// No description provided for @rpSceneNoModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a model first'**
+  String get rpSceneNoModel;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

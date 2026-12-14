@@ -289,12 +289,7 @@ class _ScreenSettingsBehaviorState extends State<ScreenSettingsBehavior> {
                           title: l10n.settingsSystemMessage,
                           value: prefs?.getString("system"),
                           hint: "You are a helpful assistant",
-                          onSave: (v) => prefs?.setString(
-                            "system",
-                            v.trim().isNotEmpty
-                                ? v
-                                : "You are a helpful assistant",
-                          ),
+                          onSave: (v) => prefs?.setString("system", v.trim()),
                         ),
                         const SizedBox(height: 12),
                         toggle(
@@ -316,33 +311,6 @@ class _ScreenSettingsBehaviorState extends State<ScreenSettingsBehavior> {
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
                                 content: Text(l10n.rpStateToggleDescription),
-                                showCloseIcon: true,
-                              ),
-                            );
-                          },
-                        ),
-                        const SizedBox(height: 16),
-                        toggle(
-                          context,
-                          l10n.settingsUseSystem,
-                          (prefs!.getBool("useSystem") ?? true),
-                          (value) {
-                            selectionHaptic();
-                            prefs!.setBool("useSystem", value);
-                            setState(() {});
-                          },
-                          icon: const Icon(
-                            Icons.info_rounded,
-                            color: Colors.grey,
-                          ),
-                          iconAfterwards: true,
-                          onLongTap: () {
-                            selectionHaptic();
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(
-                                  l10n.settingsUseSystemDescription,
-                                ),
                                 showCloseIcon: true,
                               ),
                             );

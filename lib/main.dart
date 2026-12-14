@@ -1594,7 +1594,9 @@ class _MainAppState extends State<MainApp> {
                                                   Icons.copy_rounded,
                                                 ),
                                               ),
-                                              if (isLastAnswer)
+                                              if (isLastAnswer &&
+                                                  messages.isNotEmpty &&
+                                                  messages.first.id == p0.id)
                                                 IconButton(
                                                   visualDensity:
                                                       VisualDensity.compact,
@@ -2545,6 +2547,7 @@ class _ChatCardDrawerState extends State<ChatCardDrawer> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final hasChat = chatUuid != null;
+    final bool rpActive = chatRpMode(chatUuid);
     return NavigationDrawer(
       children: [
         SafeArea(
@@ -2563,6 +2566,21 @@ class _ChatCardDrawerState extends State<ChatCardDrawer> {
                   style: Theme.of(context).textTheme.headlineSmall,
                 ),
                 const SizedBox(height: 16),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(l10n.rpModeToggle),
+                  subtitle: Text(l10n.rpModeToggleHint),
+                  value: rpActive,
+                  onChanged: !hasChat
+                      ? null
+                      : (v) {
+                          setChatRpMode(chatUuid!, v);
+                          updateRpStateNotifier();
+                          widget.refresh(() {});
+                          setState(() {});
+                        },
+                ),
+                const SizedBox(height: 8),
                 Text(
                   l10n.chatCards,
                   style: Theme.of(context).textTheme.titleMedium,
@@ -2602,7 +2620,7 @@ class _ChatCardDrawerState extends State<ChatCardDrawer> {
                     label: Text(l10n.chatCardAdd),
                   ),
                 ),
-                if (rpStateEnabled) ...[
+                if (rpActive && rpStateEnabled) ...[
                   const SizedBox(height: 16),
                   Text(
                     l10n.rpStateTitle,
@@ -2682,7 +2700,7 @@ class _ChatCardDrawerState extends State<ChatCardDrawer> {
                 // Scenes: summarize finished parts of the RP without
                 // touching the chat. Shown whenever a card is active -
                 // independent of rpStateEnabled (useful with state off too).
-                if (rpStateEnabled) ...[
+                if (rpActive) ...[
                   const SizedBox(height: 16),
                   Text(l10n.rpScenesTitle,
                       style: Theme.of(context).textTheme.titleMedium),
@@ -2712,6 +2730,23 @@ class _ChatCardDrawerState extends State<ChatCardDrawer> {
                                   maxLines: 2, overflow: TextOverflow.ellipsis),
                               onTap: () => _openSceneEditor(scenes[i].id),
                             ),
+                          ValueListenableBuilder<String?>(
+                            valueListenable: rpSceneProgress,
+                            builder: (context, progress, _) => progress == null
+                                ? const SizedBox.shrink()
+                                : Padding(
+                                    padding: const EdgeInsets.only(bottom: 8),
+                                    child: Row(children: [
+                                      const SizedBox(
+                                          width: 14,
+                                          height: 14,
+                                          child: CircularProgressIndicator(
+                                              strokeWidth: 2)),
+                                      const SizedBox(width: 8),
+                                      Text(l10n.rpSceneProgress(progress)),
+                                    ]),
+                                  ),
+                          ),
                           SizedBox(
                             width: double.infinity,
                             child: FilledButton.icon(

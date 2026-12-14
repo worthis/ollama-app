@@ -33,31 +33,29 @@ String? activeCard() {
 }
 
 String systemPrompt([String? addToSystem]) {
-  final bool useSystem = prefs?.getBool("useSystem") ?? true;
-  final card = activeCard();
   final parts = <String>[];
+  final card = activeCard();
 
-  if (useSystem) {
-    var system = prefs?.getString("system") ?? "You are a helpful assistant";
-    if (prefs?.getBool("noMarkdown") ?? false) {
-      system +=
-          "\nYou must not use markdown or any other formatting language in any way!";
-    }
-    parts.add(system);
+  // Global default instruction applies to PLAIN chats only: in an RP chat,
+  // or whenever a card is active, it would fight the character/rules.
+  if (!chatRpMode(chatUuid) && card == null) {
+    final global = prefs?.getString("system")?.trim();
+    if (global != null && global.isNotEmpty) parts.add(global);
   }
 
-  // The card is sent even when the base system prompt is switched off,
-  // so a character keeps working with "use system prompt" disabled.
+  // The card is content, not a mode switch: sent even in a non-RP chat.
   if (card != null) {
     parts.add("<character_card>\n$card\n</character_card>");
   }
 
-  // RP mode: keep a hidden, up-to-date scene snapshot alongside the card.
-  // Only while a card is active - a plain assistant chat must not be told
-  // to emit <state> blocks. Can be switched off for non-RP cards
-  // (Settings > Behavior). The tracked aspects are editable per chat.
-  if (rpStateEnabled) {
+  // RP machinery follows the per-chat RP mode, NOT the presence of a card.
+  if (chatRpMode(chatUuid) && rpStateEnabled) {
     parts.add(stateInstructionFor(chatStateParams()));
+  }
+
+  if (prefs?.getBool("noMarkdown") ?? false) {
+    parts.add(
+        "You must not use markdown or any other formatting language in any way!");
   }
 
   if (addToSystem != null && addToSystem.trim().isNotEmpty) {
@@ -77,18 +75,16 @@ Future<String> _imageBase64(types.ImageMessage message) async {
 /// Builds the request history from the visible chat ([messages] is stored
 /// newest first). Images and files are attached to the user message that
 /// follows them.
-Future<List<LlmMessage>> getHistory([String? addToSystem]) async {
-  final bool useSystem = prefs?.getBool("useSystem") ?? true;
-  final bool rpActive = activeCard() != null;
-  final bool hasAddition = addToSystem != null && addToSystem.trim().isNotEmpty;
+Future<List<LlmMessage>> getHistory(
+    [String? addToSystem, bool injectRpState = true]) async {
+  final bool rpActive = chatRpMode(chatUuid);
+  final bool rpState = rpActive && rpStateEnabled;
 
-  // A character card keeps its own system message even if the base system
-  // prompt is disabled; an addition (e.g. the voice-mode language rule)
-  // must never be lost either.
-  final List<LlmMessage> history =
-      (useSystem || rpActive || rpStateEnabled || hasAddition)
-          ? [LlmMessage("system", systemPrompt(addToSystem))]
-          : [];
+  // System message is sent only when there is something to put in it.
+  final sys = systemPrompt(addToSystem);
+  final List<LlmMessage> history = [
+    if (sys.trim().isNotEmpty) LlmMessage("system", sys),
+  ];
 
   // Finished scenes go in as one compact block instead of their messages.
   final scenes =
@@ -99,7 +95,13 @@ Future<List<LlmMessage>> getHistory([String? addToSystem]) async {
       buf.writeln("## Scene ${i + 1}\n${scenes[i].text}\n");
     }
     buf.write("</story_so_far>");
-    history.add(LlmMessage("system", buf.toString()));
+    // Merge into the single leading system message: strict chat templates
+    // accept only one system block at the start.
+    if (history.isNotEmpty && history.first.role == "system") {
+      history[0] = LlmMessage("system", "${history[0].content}\n\n$buf");
+    } else {
+      history.insert(0, LlmMessage("system", buf.toString()));
+    }
   }
   final summarizedCut = scenes.isEmpty ? null : scenes.last.id;
   bool inSummarized = summarizedCut != null;
@@ -121,12 +123,10 @@ Future<List<LlmMessage>> getHistory([String? addToSystem]) async {
   }
 
   for (final message in messages.reversed) {
-    // skip everything covered by summaries (oldest-first walk)
     if (inSummarized) {
       if (message.id == summarizedCut) inSummarized = false;
       continue;
     }
-
     if (message is types.ImageMessage) {
       try {
         images.add(await _imageBase64(message));
@@ -139,7 +139,6 @@ Future<List<LlmMessage>> getHistory([String? addToSystem]) async {
         images = [];
         files = [];
       } else {
-        // strip any old inline <state> block so it is not sent back
         history.add(LlmMessage("assistant", splitState(message.text).answer));
       }
     }
@@ -148,8 +147,7 @@ Future<List<LlmMessage>> getHistory([String? addToSystem]) async {
     history.add(LlmMessage("user", withFiles(""), images));
   }
 
-  // Inject the current state before the last user message (RP mode only).
-  if (rpStateEnabled) injectState(history);
+  if (injectRpState && rpState) injectState(history);
 
   return history;
 }
@@ -303,10 +301,11 @@ Future<String> send(String value, BuildContext context, Function setState,
     messages.insert(0, message);
   }
 
+  chatAllowed = false;
+  setState(() {});
   final history = await getHistory(addToSystem);
   saveChat(uuid, setState);
 
-  chatAllowed = false;
   final String newId = const Uuid().v4();
   streamingMessageId = newId;
   setState(() {});
@@ -330,8 +329,8 @@ Future<String> send(String value, BuildContext context, Function setState,
   Map<String, dynamic> serverUsage = {};
 
   void update({bool streaming = true}) {
-    final stateSplit = splitState(raw, streaming: streaming);
-    final split = splitThinking(stateSplit.answer);
+    final split = splitThinking(raw);
+    final stateSplit = splitState(split.answer, streaming: streaming);
     text = split.answer;
     if (stateSplit.state != null) latestState = stateSplit.state;
     thinking = [fieldThinking.trim(), split.thinking]
@@ -510,10 +509,12 @@ Future<void> regenerateLast(BuildContext context, Function setState) async {
   final a =
       messages.indexWhere((m) => m.author != user && m is types.TextMessage);
   if (a == -1) return;
+  if (a != 0) return;
   final removed = messages[a];
   final carriedSummary = sceneSummaryOf(removed);
   final uuid = chatUuid!;
   messages.removeAt(a);
+  updateRpStateNotifier();
   chatAllowed = false;
   final newId = const Uuid().v4();
   streamingMessageId = newId;
@@ -662,6 +663,7 @@ Future<void> refreshSceneState(BuildContext context, Function setState) async {
   selectionHaptic();
   final messenger = ScaffoldMessenger.of(context);
   final l10n = AppLocalizations.of(context)!;
+  if (!chatRpMode(chatUuid)) return;
   if (!chatAllowed || model == null || chatUuid == null) return;
   if (!hasStateCarrier) {
     messenger.showSnackBar(SnackBar(
@@ -672,15 +674,18 @@ Future<void> refreshSceneState(BuildContext context, Function setState) async {
   chatAllowed = false;
   setState(() {});
   try {
-    final snapshot = currentState();
-    final history = await getHistory();
+    // Side request: no state injection into history - the command below
+    // is the only snapshot carrier, so instructions don't contradict.
+    final history = await getHistory(null, false);
     final resp = await chatComplete(
       model: model!,
       messages: [
         ...history,
-        LlmMessage("user", stateRefreshCommandFor(chatStateParams(), snapshot))
+        LlmMessage(
+            "user", stateRefreshCommandFor(chatStateParams(), currentState())),
       ],
     );
+    if (generationCancelled) return;
     final st = splitState(resp).state ?? parseState(resp);
     if (st != null && st.isNotEmpty && applyStateEdit(st)) {
       saveChat(uuid, setState);

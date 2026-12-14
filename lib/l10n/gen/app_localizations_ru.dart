@@ -273,13 +273,7 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
-  String get settingsSystemMessage => 'Системное сообщение';
-
-  @override
-  String get settingsUseSystem => 'Использовать системный промпт';
-
-  @override
-  String get settingsUseSystemDescription => 'Использовать системный промпт для всех чатов';
+  String get settingsSystemMessage => 'Инструкция по-умолчанию (обычные чаты)';
 
   @override
   String get settingsDisableMarkdown => 'Отключить Markdown';
@@ -973,7 +967,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get rpStateToggle => 'Состояние сцены (RP)';
 
   @override
-  String get rpStateToggleDescription => 'Модель ведёт скрытый JSON-снимок сцены <state> и обновляет его в каждом ответе. Выключите для обычных чатов с карточкой.';
+  String get rpStateToggleDescription => 'Внутри RP-режима модель ведёт скрытый JSON-снимок сцены <state> и обновляет его в каждом ответе.';
 
   @override
   String get rpStateRefresh => 'Обновить состояние сцены';
@@ -1096,4 +1090,18 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get rpSceneDelete => 'Удалить саммари (сообщения вернутся в контекст)';
+
+  @override
+  String get rpModeToggle => 'Режим RP';
+
+  @override
+  String get rpModeToggleHint => 'Состояние сцены и саммари сцен. Работает и без карточек персонажей.';
+
+  @override
+  String rpSceneProgress(String part) {
+    return 'Саммари сцены… часть $part';
+  }
+
+  @override
+  String get rpSceneNoModel => 'Сначала выберите модель';
 }

@@ -192,7 +192,11 @@
     "rpSceneEdit",
     "rpSceneSave",
     "rpSceneRegenerate",
-    "rpSceneDelete"
+    "rpSceneDelete",
+    "rpModeToggle",
+    "rpModeToggleHint",
+    "rpSceneProgress",
+    "rpSceneNoModel"
   ],
 
   "fa": [
@@ -388,7 +392,11 @@
     "rpSceneEdit",
     "rpSceneSave",
     "rpSceneRegenerate",
-    "rpSceneDelete"
+    "rpSceneDelete",
+    "rpModeToggle",
+    "rpModeToggleHint",
+    "rpSceneProgress",
+    "rpSceneNoModel"
   ],
 
   "it": [
@@ -584,7 +592,11 @@
     "rpSceneEdit",
     "rpSceneSave",
     "rpSceneRegenerate",
-    "rpSceneDelete"
+    "rpSceneDelete",
+    "rpModeToggle",
+    "rpModeToggleHint",
+    "rpSceneProgress",
+    "rpSceneNoModel"
   ],
 
   "tr": [
@@ -780,7 +792,11 @@
     "rpSceneEdit",
     "rpSceneSave",
     "rpSceneRegenerate",
-    "rpSceneDelete"
+    "rpSceneDelete",
+    "rpModeToggle",
+    "rpModeToggleHint",
+    "rpSceneProgress",
+    "rpSceneNoModel"
   ],
 
   "zh": [
@@ -976,6 +992,10 @@
     "rpSceneEdit",
     "rpSceneSave",
     "rpSceneRegenerate",
-    "rpSceneDelete"
+    "rpSceneDelete",
+    "rpModeToggle",
+    "rpModeToggleHint",
+    "rpSceneProgress",
+    "rpSceneNoModel"
   ]
 }
