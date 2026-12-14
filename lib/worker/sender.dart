@@ -86,23 +86,28 @@ Future<List<LlmMessage>> getHistory(
     if (sys.trim().isNotEmpty) LlmMessage("system", sys),
   ];
 
-  // Finished scenes go in as one compact block instead of their messages.
+  // Imported backstory goes first, then this chat's finished scenes.
+  final backstory = rpActive ? findChat(chatUuid)?.backstory?.trim() : null;
+  final hasBackstory = backstory != null && backstory.isNotEmpty;
   final scenes =
       rpActive ? finishedScenes() : const <({String id, String text})>[];
-  if (scenes.isNotEmpty) {
+  if (hasBackstory || scenes.isNotEmpty) {
     final buf = StringBuffer("<story_so_far>\n");
+    if (hasBackstory) {
+      buf.writeln(
+          "## Prologue (earlier story, imported)\n$backstory\n");
+    }
     for (var i = 0; i < scenes.length; i++) {
       buf.writeln("## Scene ${i + 1}\n${scenes[i].text}\n");
     }
     buf.write("</story_so_far>");
-    // Merge into the single leading system message: strict chat templates
-    // accept only one system block at the start.
     if (history.isNotEmpty && history.first.role == "system") {
       history[0] = LlmMessage("system", "${history[0].content}\n\n$buf");
     } else {
       history.insert(0, LlmMessage("system", buf.toString()));
     }
   }
+  // Backstory is NOT a cut boundary: every real message stays in context.
   final summarizedCut = scenes.isEmpty ? null : scenes.last.id;
   bool inSummarized = summarizedCut != null;
 

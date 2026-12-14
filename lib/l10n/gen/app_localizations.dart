@@ -2162,6 +2162,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Provider request limit hit — retrying in {seconds}s…'**
   String rpSceneRateLimit(int seconds);
+
+  /// No description provided for @rpPrologue.
+  ///
+  /// In en, this message translates to:
+  /// **'Prologue'**
+  String get rpPrologue;
+
+  /// No description provided for @rpPrologueEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty — tap to paste a backstory from another chat'**
+  String get rpPrologueEmpty;
+
+  /// No description provided for @rpPrologueHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste a summary from another chat. Sent before this chat\'s scenes; not tied to any message.'**
+  String get rpPrologueHint;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

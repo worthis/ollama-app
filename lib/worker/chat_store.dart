@@ -58,6 +58,10 @@ class ChatInfo {
   String? statePrompt;
   String? stateParams;
 
+  /// Imported backstory ("prologue") from another chat. Sent before this
+  /// chat's scenes; NOT a scene boundary and not tied to any message.
+  String? backstory;
+
   int createdAt;
   int updatedAt;
 
@@ -72,6 +76,7 @@ class ChatInfo {
       this.cards,
       this.statePrompt,
       this.stateParams,
+      this.backstory,
       int? createdAt,
       int? updatedAt})
       : createdAt = createdAt ?? DateTime.now().millisecondsSinceEpoch,
@@ -90,6 +95,7 @@ class ChatInfo {
       cards: map["cards"]?.toString(),
       statePrompt: map["state_prompt"]?.toString(),
       stateParams: map["state_params"]?.toString(),
+      backstory: map["backstory"]?.toString(),
       createdAt: _int(map["created_at"]),
       updatedAt: _int(map["updated_at"]));
 
@@ -104,6 +110,7 @@ class ChatInfo {
         "cards": cards,
         "state_prompt": statePrompt,
         "state_params": stateParams,
+        "backstory": backstory,
         "created_at": createdAt,
         "updated_at": updatedAt
       };
@@ -193,7 +200,7 @@ class _SqliteBackend implements _Backend {
     final db = await factory.openDatabase(
         "${directory.path}${Platform.pathSeparator}chats.db",
         options: OpenDatabaseOptions(
-            version: 5,
+            version: 6,
             onCreate: (db, version) async {
               await db.execute("""
                 CREATE TABLE chats (
@@ -207,6 +214,7 @@ class _SqliteBackend implements _Backend {
                   cards TEXT,
                   state_prompt TEXT,
                   state_params TEXT,
+                  backstory TEXT,
                   created_at INTEGER NOT NULL,
                   updated_at INTEGER NOT NULL)""");
               await db.execute("""
@@ -238,6 +246,9 @@ class _SqliteBackend implements _Backend {
               }
               if (oldVersion < 5) {
                 await _addColumn(db, "chats", "rp_mode", "INTEGER");
+              }
+              if (oldVersion < 6) {
+                await _addColumn(db, "chats", "backstory", "TEXT");
               }
             }));
     final attachments =
@@ -670,6 +681,13 @@ bool chatRpMode(String? uuid) {
       (chat.card?.trim().isNotEmpty ?? false);
 }
 
+void setChatBackstory(String uuid, String? text) {
+  final chat = findChat(uuid);
+  if (chat == null) return;
+  chat.backstory = (text == null || text.trim().isEmpty) ? null : text.trim();
+  _enqueue((b) => b.putChat(chat));
+}
+
 /// Deletes chat [uuid]. With [keepFiles] its images and files stay on disk
 /// until [cleanUpChatFiles] or [sweepChatFiles] (an undo may need them).
 void removeChat(String uuid, {bool keepFiles = false}) {
@@ -745,6 +763,7 @@ Future<String> exportChats() async {
       if (chat.cards != null) "cards": chat.cards,
       if (chat.statePrompt != null) "statePrompt": chat.statePrompt,
       if (chat.stateParams != null) "stateParams": chat.stateParams,
+      if (chat.backstory != null) "backstory": chat.backstory,
       "createdAt": chat.createdAt,
       "updatedAt": chat.updatedAt,
       "messages": jsonEncode([
@@ -860,6 +879,7 @@ Future<int> _import(List items, {required bool replace}) async {
           cards: chat["cards"]?.toString(),
           statePrompt: chat["statePrompt"]?.toString(),
           stateParams: chat["stateParams"]?.toString(),
+          backstory: chat["backstory"]?.toString(),
           createdAt: _int(chat["createdAt"]) ?? updated,
           updatedAt: updated),
       messages

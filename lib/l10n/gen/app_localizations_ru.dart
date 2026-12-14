@@ -1109,4 +1109,13 @@ class AppLocalizationsRu extends AppLocalizations {
   String rpSceneRateLimit(int seconds) {
     return 'Лимит запросов провайдера — повтор через $seconds с…';
   }
+
+  @override
+  String get rpPrologue => 'Пролог';
+
+  @override
+  String get rpPrologueEmpty => 'Пусто — нажмите, чтобы вставить предысторию из другого чата';
+
+  @override
+  String get rpPrologueHint => 'Вставьте саммари из другого чата. Отправляется перед сценами этого чата; не привязано к сообщениям.';
 }

@@ -1106,4 +1106,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String rpSceneRateLimit(int seconds) {
     return 'Provider request limit hit — retrying in ${seconds}s…';
   }
+
+  @override
+  String get rpPrologue => 'Prologue';
+
+  @override
+  String get rpPrologueEmpty => 'Empty — tap to paste a backstory from another chat';
+
+  @override
+  String get rpPrologueHint => 'Paste a summary from another chat. Sent before this chat\'s scenes; not tied to any message.';
 }

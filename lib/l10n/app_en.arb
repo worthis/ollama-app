@@ -1406,5 +1406,8 @@
     "@rpSceneProgress": { "placeholders": { "part": { "type": "String" } } },
     "rpSceneNoModel": "Select a model first",
     "rpSceneRateLimit": "Provider request limit hit — retrying in {seconds}s…",
-    "@rpSceneRateLimit": { "placeholders": { "seconds": { "type": "int" } } }
+    "@rpSceneRateLimit": { "placeholders": { "seconds": { "type": "int" } } },
+    "rpPrologue": "Prologue",
+    "rpPrologueEmpty": "Empty — tap to paste a backstory from another chat",
+    "rpPrologueHint": "Paste a summary from another chat. Sent before this chat's scenes; not tied to any message."
 }
