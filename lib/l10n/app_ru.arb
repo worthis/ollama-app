@@ -435,5 +435,6 @@
   "rpModeToggle": "Режим RP",
   "rpModeToggleHint": "Состояние сцены и саммари сцен. Работает и без карточек персонажей.",
   "rpSceneProgress": "Саммари сцены… часть {part}",
-  "rpSceneNoModel": "Сначала выберите модель"
+  "rpSceneNoModel": "Сначала выберите модель",
+  "rpSceneRateLimit": "Лимит запросов провайдера — повтор через {seconds} с…"
 }

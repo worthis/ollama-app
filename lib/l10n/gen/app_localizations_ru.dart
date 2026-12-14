@@ -1104,4 +1104,9 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get rpSceneNoModel => 'Сначала выберите модель';
+
+  @override
+  String rpSceneRateLimit(int seconds) {
+    return 'Лимит запросов провайдера — повтор через $seconds с…';
+  }
 }

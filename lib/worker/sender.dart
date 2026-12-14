@@ -645,6 +645,8 @@ Future<void> regenerateLast(BuildContext context, Function setState) async {
   if (latestState != null) attachState(newId, latestState!);
   collapseThinkingBlock(newId);
   saveChat(uuid, setState);
+  updateRpStateNotifier();
+  rpScenesNotifier.value++;
   setState(() {});
   heavyHaptic();
   if (error != null) {
@@ -674,15 +676,14 @@ Future<void> refreshSceneState(BuildContext context, Function setState) async {
   chatAllowed = false;
   setState(() {});
   try {
-    // Side request: no state injection into history - the command below
-    // is the only snapshot carrier, so instructions don't contradict.
-    final history = await getHistory(null, false);
+    final snapshot = currentState();
+    final history = await getHistory(null, false); // без инъекции state (П8)
     final resp = await chatComplete(
       model: model!,
+      cancellable: true,
       messages: [
         ...history,
-        LlmMessage(
-            "user", stateRefreshCommandFor(chatStateParams(), currentState())),
+        LlmMessage("user", stateRefreshCommandFor(chatStateParams(), snapshot))
       ],
     );
     if (generationCancelled) return;

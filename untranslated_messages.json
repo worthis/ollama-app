@@ -196,7 +196,8 @@
     "rpModeToggle",
     "rpModeToggleHint",
     "rpSceneProgress",
-    "rpSceneNoModel"
+    "rpSceneNoModel",
+    "rpSceneRateLimit"
   ],
 
   "fa": [
@@ -396,7 +397,8 @@
     "rpModeToggle",
     "rpModeToggleHint",
     "rpSceneProgress",
-    "rpSceneNoModel"
+    "rpSceneNoModel",
+    "rpSceneRateLimit"
   ],
 
   "it": [
@@ -596,7 +598,8 @@
     "rpModeToggle",
     "rpModeToggleHint",
     "rpSceneProgress",
-    "rpSceneNoModel"
+    "rpSceneNoModel",
+    "rpSceneRateLimit"
   ],
 
   "tr": [
@@ -796,7 +799,8 @@
     "rpModeToggle",
     "rpModeToggleHint",
     "rpSceneProgress",
-    "rpSceneNoModel"
+    "rpSceneNoModel",
+    "rpSceneRateLimit"
   ],
 
   "zh": [
@@ -996,6 +1000,7 @@
     "rpModeToggle",
     "rpModeToggleHint",
     "rpSceneProgress",
-    "rpSceneNoModel"
+    "rpSceneNoModel",
+    "rpSceneRateLimit"
   ]
 }

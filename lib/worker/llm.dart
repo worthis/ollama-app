@@ -396,6 +396,7 @@ Future<String> chatComplete({
   required List<LlmMessage> messages,
   Map<String, dynamic>? options,
   String? provider,
+  bool cancellable = false,
 }) async {
   final buffer = StringBuffer();
   await for (final delta in chatStream(
@@ -403,7 +404,7 @@ Future<String> chatComplete({
       messages: messages,
       options: options,
       provider: provider,
-      cancellable: false)) {
+      cancellable: cancellable)) {
     buffer.write(delta.content);
   }
   return buffer.toString();

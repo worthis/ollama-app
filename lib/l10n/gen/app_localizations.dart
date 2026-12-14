@@ -2156,6 +2156,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Select a model first'**
   String get rpSceneNoModel;
+
+  /// No description provided for @rpSceneRateLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Provider request limit hit — retrying in {seconds}s…'**
+  String rpSceneRateLimit(int seconds);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

@@ -1102,4 +1102,9 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get rpSceneNoModel => 'Select a model first';
+
+  @override
+  String rpSceneRateLimit(int seconds) {
+    return 'Provider request limit hit — retrying in ${seconds}s…';
+  }
 }

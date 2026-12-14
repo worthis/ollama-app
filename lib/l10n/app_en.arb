@@ -1404,5 +1404,7 @@
     "rpModeToggleHint": "Scene state and scene summaries. Works without character cards too.",
     "rpSceneProgress": "Summarizing scene… part {part}",
     "@rpSceneProgress": { "placeholders": { "part": { "type": "String" } } },
-    "rpSceneNoModel": "Select a model first"
+    "rpSceneNoModel": "Select a model first",
+    "rpSceneRateLimit": "Provider request limit hit — retrying in {seconds}s…",
+    "@rpSceneRateLimit": { "placeholders": { "seconds": { "type": "int" } } }
 }

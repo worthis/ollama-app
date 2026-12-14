@@ -31,6 +31,75 @@ final ValueNotifier<int> rpScenesNotifier = ValueNotifier<int>(0);
 /// Progress of a running summarization ("part i/N"), null when idle.
 final ValueNotifier<String?> rpSceneProgress = ValueNotifier<String?>(null);
 
+/// Seconds left of a rate-limit backoff pause, null when not waiting.
+final ValueNotifier<int?> rpSceneRetryWait = ValueNotifier<int?>(null);
+
+// --- rate limiting ----------------------------------------------------------
+// OpenAI-compatible providers (Google Gemini, ...) cap requests/tokens per
+// minute. The map-reduce summarizer fires many requests back-to-back and can
+// trip 429/quota. Retry with exponential backoff and, once a limit is hit,
+// pace subsequent requests at the learned interval so we stop tripping it.
+
+bool _isRateLimit(Object e) {
+  final s = e.toString().toLowerCase();
+  return s.contains('429') ||
+      s.contains('rate limit') ||
+      s.contains('rate_limit') ||
+      s.contains('too many requests') ||
+      s.contains('quota') ||
+      s.contains('resource_exhausted') ||
+      s.contains('resource exhausted') ||
+      s.contains('resource has been exhausted');
+}
+
+Duration _pace =
+    Duration.zero; // learned per run, reset in _requestSceneSummary
+DateTime? _lastRequest;
+
+/// Cancellable sleep: checks Stop every second.
+Future<void> _pause(Duration d) async {
+  final end = DateTime.now().add(d);
+  while (DateTime.now().isBefore(end)) {
+    if (generationCancelled) return;
+    final left = end.difference(DateTime.now());
+    await Future.delayed(
+        left > const Duration(seconds: 1) ? const Duration(seconds: 1) : left);
+  }
+}
+
+/// chatComplete for summarizer side requests, with rate-limit retry/pacing.
+Future<String> _summaryComplete(List<LlmMessage> messages) async {
+  var attempt = 0;
+  while (true) {
+    if (generationCancelled) return "";
+    if (_pace > Duration.zero && _lastRequest != null) {
+      final wait = _pace - DateTime.now().difference(_lastRequest!);
+      if (wait > Duration.zero) await _pause(wait);
+    }
+    if (generationCancelled) return "";
+    try {
+      final resp = await chatComplete(
+        model: model!,
+        options: _summaryOptions(),
+        messages: messages,
+        cancellable: true, // Stop обрывает и in-flight запрос
+      );
+      if (generationCancelled) return "";
+      _lastRequest = DateTime.now();
+      return resp;
+    } catch (e) {
+      if (generationCancelled) return "";
+      if (!_isRateLimit(e) || attempt >= 3) rethrow;
+      final wait = Duration(seconds: 20 * (1 << attempt)); // 20/40/80 с
+      _pace = wait;
+      attempt++;
+      rpSceneRetryWait.value = wait.inSeconds;
+      await _pause(wait);
+      rpSceneRetryWait.value = null;
+    }
+  }
+}
+
 String? sceneSummaryOf(types.Message m) {
   final s = m.metadata?[sceneSummaryKey];
   return (s is String && s.trim().isNotEmpty) ? s : null;
@@ -228,14 +297,10 @@ List<String> _transcriptChunks(List<types.Message> scene) {
 }
 
 Future<String> _mergeRequest(String input) async {
-  final resp = await chatComplete(
-    model: model!,
-    options: _summaryOptions(),
-    messages: [
-      LlmMessage("system", _mergerSystem),
-      LlmMessage("user", input),
-    ],
-  );
+  final resp = await _summaryComplete([
+    LlmMessage("system", _mergerSystem),
+    LlmMessage("user", input),
+  ]);
   return _parseSummary(resp);
 }
 
@@ -271,6 +336,8 @@ Future<String> _mergeEvents(List<String> events) async {
 }
 
 Future<String> _requestSceneSummary(String carrierId) async {
+  _pace = Duration.zero;
+  _lastRequest = null;
   final chunks = _transcriptChunks(sceneMessages(carrierId));
   if (chunks.isEmpty) return "";
 
@@ -278,34 +345,26 @@ Future<String> _requestSceneSummary(String carrierId) async {
   if (chunks.length == 1) {
     final input =
         "Transcript of the scene:\n<transcript>\n${chunks.single}\n</transcript>";
-    final resp = await chatComplete(
-      model: model!,
-      options: _summaryOptions(),
-      messages: [
-        LlmMessage("system", _summarizerSystem),
-        LlmMessage("user", input),
-      ],
-    );
+    final resp = await _summaryComplete([
+      LlmMessage("system", _summarizerSystem),
+      LlmMessage("user", input),
+    ]);
     return _parseSummary(resp);
   }
 
-  // Long scene: map-reduce. Every part is small enough to fit the window,
-  // so EVERY message is actually read - no tail-only coverage.
+  // Long scene: map-reduce. Every part fits the window, so EVERY message is
+  // actually read; requests are paced/retried to respect provider RPM/TPM.
   final events = <String>[];
   for (var i = 0; i < chunks.length; i++) {
-    if (generationCancelled) return ""; // Stop aborts between parts
+    if (generationCancelled) return "";
     rpSceneProgress.value = "${i + 1}/${chunks.length}";
     final input = "Part ${i + 1} of ${chunks.length} of the scene transcript. "
         "Extract events from THIS part only.\n"
         "<transcript>\n${chunks[i]}\n</transcript>";
-    final resp = await chatComplete(
-      model: model!,
-      options: _summaryOptions(),
-      messages: [
-        LlmMessage("system", _extractorSystem),
-        LlmMessage("user", input),
-      ],
-    );
+    final resp = await _summaryComplete([
+      LlmMessage("system", _extractorSystem),
+      LlmMessage("user", input),
+    ]);
     events.add(_parseEvents(resp));
   }
   rpSceneProgress.value = null;
@@ -358,6 +417,7 @@ Future<bool> summarizeScene(
     return false;
   } finally {
     rpSceneProgress.value = null;
+    rpSceneRetryWait.value = null;
     chatAllowed = true;
     setState(() {});
   }
