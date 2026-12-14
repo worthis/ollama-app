@@ -336,7 +336,7 @@ Future<String> send(String value, BuildContext context, Function setState,
   void update({bool streaming = true}) {
     final split = splitThinking(raw);
     final stateSplit = splitState(split.answer, streaming: streaming);
-    text = split.answer;
+    text = stateSplit.answer;
     if (stateSplit.state != null) latestState = stateSplit.state;
     thinking = [fieldThinking.trim(), split.thinking]
         .where((t) => t.isNotEmpty)

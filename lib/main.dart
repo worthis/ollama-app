@@ -2174,23 +2174,12 @@ class _ChatCardDrawerState extends State<ChatCardDrawer> {
       context: context,
       isScrollControlled: true,
       builder: (sheetContext) {
-        // Бюджет высоты считаем от области НАД клавиатурой и вычитаем
-        // заголовок/подсказку/кнопки. Два многострочных поля с фиксированными
-        // долями экрана (как было 0.4 для одного) переполнили бы шторку.
-        // Внешнего скролла нет намеренно: многострочный TextField внутри
-        // скролла ломает курсор (см. комментарии в behavior.dart); каждое
-        // поле скроллится само внутри своего ConstrainedBox.
-        final media = MediaQuery.of(sheetContext);
-        final available = media.size.height - media.viewInsets.bottom;
-        const chrome = 240.0; // заголовок + подсказка + отступы + кнопки
-        final fields =
-            (available - chrome) < 120.0 ? 120.0 : available - chrome;
         return Padding(
           padding: EdgeInsets.only(
             left: 16,
             right: 16,
             top: 16,
-            bottom: media.viewInsets.bottom + 16,
+            bottom: MediaQuery.of(sheetContext).viewInsets.bottom + 16,
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -2204,9 +2193,6 @@ class _ChatCardDrawerState extends State<ChatCardDrawer> {
                       style: const TextStyle(fontWeight: FontWeight.bold),
                     ),
                   ),
-                  // Сброс обоих полей к встроенным значениям. setState не
-                  // нужен: TextField перерисовывается сам по уведомлению
-                  // контроллера.
                   IconButton(
                     tooltip: l10n.settingsParamsReset,
                     onPressed: () {
@@ -2230,7 +2216,8 @@ class _ChatCardDrawerState extends State<ChatCardDrawer> {
               ),
               const SizedBox(height: 8),
               ConstrainedBox(
-                constraints: BoxConstraints(maxHeight: fields * 0.65),
+                constraints: BoxConstraints(
+                    maxHeight: MediaQuery.of(sheetContext).size.height * 0.65),
                 child: TextField(
                   controller: promptController,
                   autofocus: true,
@@ -2247,7 +2234,8 @@ class _ChatCardDrawerState extends State<ChatCardDrawer> {
               ),
               const SizedBox(height: 12),
               ConstrainedBox(
-                constraints: BoxConstraints(maxHeight: fields * 0.35),
+                constraints: BoxConstraints(
+                    maxHeight: MediaQuery.of(sheetContext).size.height * 0.35),
                 child: TextField(
                   controller: paramsController,
                   keyboardType: TextInputType.multiline,
@@ -2637,6 +2625,47 @@ class _ChatCardDrawerState extends State<ChatCardDrawer> {
     controller.dispose();
   }
 
+  Future<void> _renameFromDrawer() async {
+    final l10n = AppLocalizations.of(context)!;
+    final uuid = chatUuid;
+    if (uuid == null) return;
+    selectionHaptic();
+    final sheetContext = mainContext ?? context;
+    Navigator.of(context).pop();
+    final title = await prompt(
+      sheetContext,
+      title: l10n.dialogEnterNewTitle,
+      value: findChat(uuid)?.title ?? "",
+      uuid: uuid,
+    );
+    if (findChat(uuid) == null || title.trim().isEmpty) return;
+    renameChat(uuid, title.trim());
+    widget.refresh(() {});
+  }
+
+  void _deleteFromDrawer() {
+    final uuid = chatUuid;
+    final sheetContext = mainContext ?? context;
+    Navigator.of(context).pop();
+    if (!chatAllowed) return;
+    deleteChatDialog(
+      sheetContext,
+      widget.refresh,
+      additionalCondition: messages.isNotEmpty,
+      uuid: uuid,
+    );
+  }
+
+  void _resetSceneState() {
+    final uuid = chatUuid;
+    if (uuid == null) return;
+    selectionHaptic();
+    resetState();
+    saveChat(uuid, widget.refresh);
+    setState(() {});
+    _snack(AppLocalizations.of(context)!.rpStateResetDone);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -2647,34 +2676,37 @@ class _ChatCardDrawerState extends State<ChatCardDrawer> {
         SafeArea(
           child: Padding(
             padding: const EdgeInsets.all(16),
-            // Список карточек может быть сколь угодно длинным — панель
-            // скроллится; тексты редактируются в отдельных окнах, поэтому
-            // многострочных TextField внутри скролла здесь нет.
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  findChat(chatUuid)?.title ?? l10n.newChatTitle,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.headlineSmall,
+                Row(
+                  children: [
+                    Expanded(
+                      child: Tooltip(
+                        message: l10n.renameChat,
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onLongPress: !hasChat ? null : _renameFromDrawer,
+                          child: SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            child: Text(
+                              findChat(chatUuid)?.title ?? l10n.newChatTitle,
+                              maxLines: 1,
+                              softWrap: false,
+                              style: Theme.of(context).textTheme.headlineSmall,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: l10n.deleteChat,
+                      onPressed: !hasChat ? null : _deleteFromDrawer,
+                      icon: const Icon(Icons.delete_forever_rounded),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 16),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(l10n.rpModeToggle),
-                  subtitle: Text(l10n.rpModeToggleHint),
-                  value: rpActive,
-                  onChanged: !hasChat
-                      ? null
-                      : (v) {
-                          setChatRpMode(chatUuid!, v);
-                          updateRpStateNotifier();
-                          widget.refresh(() {});
-                          setState(() {});
-                        },
-                ),
-                const SizedBox(height: 8),
                 Text(
                   l10n.chatCards,
                   style: Theme.of(context).textTheme.titleMedium,
@@ -2713,6 +2745,21 @@ class _ChatCardDrawerState extends State<ChatCardDrawer> {
                     icon: const Icon(Icons.add_rounded),
                     label: Text(l10n.chatCardAdd),
                   ),
+                ),
+                const SizedBox(height: 8),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(l10n.rpModeToggle),
+                  subtitle: Text(l10n.rpModeToggleHint),
+                  value: rpActive,
+                  onChanged: !hasChat
+                      ? null
+                      : (v) {
+                          setChatRpMode(chatUuid!, v);
+                          updateRpStateNotifier();
+                          widget.refresh(() {});
+                          setState(() {});
+                        },
                 ),
                 if (rpActive && rpStateEnabled) ...[
                   const SizedBox(height: 16),
@@ -2784,6 +2831,13 @@ class _ChatCardDrawerState extends State<ChatCardDrawer> {
                                         ),
                                 icon: const Icon(Icons.autorenew_rounded),
                               ),
+                              const SizedBox(width: 8),
+                              IconButton.filledTonal(
+                                tooltip: l10n.rpStateReset,
+                                onPressed:
+                                    state == null ? null : _resetSceneState,
+                                icon: const Icon(Icons.close_rounded),
+                              ),
                             ],
                           ),
                         ],
@@ -2825,6 +2879,18 @@ class _ChatCardDrawerState extends State<ChatCardDrawer> {
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
+                          for (var i = scenes.length - 1; i >= 0; i--)
+                            ListTile(
+                              contentPadding: EdgeInsets.zero,
+                              leading: const Icon(Icons.movie_outlined),
+                              title: Text("${l10n.rpScene} ${i + 1}"),
+                              subtitle: Text(
+                                scenes[i].text,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              onTap: () => _openSceneEditor(scenes[i].id),
+                            ),
                           // Prologue: always present in RP mode, styled like a scene, editable.
                           ListTile(
                             contentPadding: EdgeInsets.zero,
@@ -2842,18 +2908,6 @@ class _ChatCardDrawerState extends State<ChatCardDrawer> {
                             ),
                             onTap: () => _openBackstoryEditor(),
                           ),
-                          for (var i = scenes.length - 1; i >= 0; i--)
-                            ListTile(
-                              contentPadding: EdgeInsets.zero,
-                              leading: const Icon(Icons.movie_outlined),
-                              title: Text("${l10n.rpScene} ${i + 1}"),
-                              subtitle: Text(
-                                scenes[i].text,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                              onTap: () => _openSceneEditor(scenes[i].id),
-                            ),
                           ValueListenableBuilder<int?>(
                             valueListenable: rpSceneRetryWait,
                             builder: (context, wait, _) {
@@ -2933,51 +2987,6 @@ class _ChatCardDrawerState extends State<ChatCardDrawer> {
                     },
                   ),
                 ],
-                const SizedBox(height: 16),
-                SizedBox(
-                  width: double.infinity,
-                  child: OutlinedButton.icon(
-                    onPressed: !hasChat
-                        ? null
-                        : () async {
-                            final uuid = chatUuid;
-                            if (uuid == null) return;
-                            final sheetContext = mainContext ?? context;
-                            Navigator.of(context).pop();
-                            final title = await prompt(
-                              sheetContext,
-                              title: l10n.dialogEnterNewTitle,
-                              value: findChat(uuid)?.title ?? "",
-                              uuid: uuid,
-                            );
-                            if (findChat(uuid) == null) return;
-                            renameChat(uuid, title);
-                            widget.refresh(() {});
-                          },
-                    icon: const Icon(Icons.edit_rounded),
-                    label: Text(l10n.renameChat),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                SizedBox(
-                  width: double.infinity,
-                  child: OutlinedButton.icon(
-                    onPressed: () {
-                      final uuid = chatUuid;
-                      final sheetContext = mainContext ?? context;
-                      Navigator.of(context).pop();
-                      if (!chatAllowed) return;
-                      deleteChatDialog(
-                        sheetContext,
-                        widget.refresh,
-                        additionalCondition: messages.isNotEmpty,
-                        uuid: uuid,
-                      );
-                    },
-                    icon: const Icon(Icons.delete_forever_rounded),
-                    label: Text(l10n.deleteChat),
-                  ),
-                ),
               ],
             ),
           ),
