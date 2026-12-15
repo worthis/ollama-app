@@ -200,7 +200,8 @@
     "rpSceneRateLimit",
     "rpPrologue",
     "rpPrologueEmpty",
-    "rpPrologueHint"
+    "rpPrologueHint",
+    "rpSceneMergeProgress"
   ],
 
   "fa": [
@@ -404,7 +405,8 @@
     "rpSceneRateLimit",
     "rpPrologue",
     "rpPrologueEmpty",
-    "rpPrologueHint"
+    "rpPrologueHint",
+    "rpSceneMergeProgress"
   ],
 
   "it": [
@@ -608,7 +610,8 @@
     "rpSceneRateLimit",
     "rpPrologue",
     "rpPrologueEmpty",
-    "rpPrologueHint"
+    "rpPrologueHint",
+    "rpSceneMergeProgress"
   ],
 
   "tr": [
@@ -812,7 +815,8 @@
     "rpSceneRateLimit",
     "rpPrologue",
     "rpPrologueEmpty",
-    "rpPrologueHint"
+    "rpPrologueHint",
+    "rpSceneMergeProgress"
   ],
 
   "zh": [
@@ -1016,6 +1020,7 @@
     "rpSceneRateLimit",
     "rpPrologue",
     "rpPrologueEmpty",
-    "rpPrologueHint"
+    "rpPrologueHint",
+    "rpSceneMergeProgress"
   ]
 }

@@ -1118,4 +1118,9 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get rpPrologueHint => 'Вставьте саммари из другого чата. Отправляется перед сценами этого чата; не привязано к сообщениям.';
+
+  @override
+  String rpSceneMergeProgress(String part) {
+    return 'Саммари сцены… сведение частей $part';
+  }
 }

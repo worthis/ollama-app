@@ -2180,6 +2180,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Paste a summary from another chat. Sent before this chat\'s scenes; not tied to any message.'**
   String get rpPrologueHint;
+
+  /// No description provided for @rpSceneMergeProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Summarizing scene… merging parts {part}'**
+  String rpSceneMergeProgress(String part);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

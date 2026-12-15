@@ -1116,4 +1116,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get rpPrologueHint => 'Paste a summary from another chat. Sent before this chat\'s scenes; not tied to any message.';
+
+  @override
+  String rpSceneMergeProgress(String part) {
+    return 'Summarizing scene… merging parts $part';
+  }
 }

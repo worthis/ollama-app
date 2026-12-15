@@ -63,7 +63,8 @@ Future<void> _pause(Duration d) async {
     if (generationCancelled) return;
     final left = end.difference(DateTime.now());
     await Future.delayed(
-        left > const Duration(seconds: 1) ? const Duration(seconds: 1) : left);
+      left > const Duration(seconds: 1) ? const Duration(seconds: 1) : left,
+    );
   }
 }
 
@@ -128,8 +129,9 @@ bool get canEndScene {
   if (id == null) return false;
   final m = messages.firstWhere((m) => m.id == id);
   if (sceneSummaryOf(m) != null) return false;
-  return sceneMessages(id)
-      .any((m) => m is types.TextMessage && m.author.id != user.id);
+  return sceneMessages(
+    id,
+  ).any((m) => m is types.TextMessage && m.author.id != user.id);
 }
 
 /// Messages of the scene ending at [carrierId], oldest first: the carrier
@@ -191,9 +193,10 @@ void reanchorRemovedSummaries(List<types.Message> removed, int cutIndex) {
 /// Chunk budget derived from the effective context window, so EVERY message
 /// actually reaches the model. ~3 chars/token, conservative for CYR/CJK.
 int _chunkCharsFor() {
-  final ctx = (prefs?.getBool("useCustomParams") ?? false)
-      ? (prefs?.getInt("numCtx") ?? 4096)
-      : 4096; // server default is unknown; stay conservative
+  final ctx =
+      (prefs?.getBool("useCustomParams") ?? false)
+          ? (prefs?.getInt("numCtx") ?? 4096)
+          : 4096; // server default is unknown; stay conservative
   const reserve = 1500; // system prompt + generated events/summary
   final tokens = (ctx - reserve).clamp(512, ctx);
   return tokens * 3;
@@ -243,10 +246,14 @@ const String _mergerSystem =
     '- Language of the events, third person, past tense, plain text.\n'
     'Output ONLY the summary text: no tags, no headings, no comments.';
 
-final RegExp _eventsBlock =
-    RegExp(r'<events>([\s\S]*?)</events>', caseSensitive: false);
-final RegExp _summaryBlock =
-    RegExp(r'<summary>([\s\S]*?)</summary>', caseSensitive: false);
+final RegExp _eventsBlock = RegExp(
+  r'<events>([\s\S]*?)</events>',
+  caseSensitive: false,
+);
+final RegExp _summaryBlock = RegExp(
+  r'<summary>([\s\S]*?)</summary>',
+  caseSensitive: false,
+);
 
 String _clean(String resp) =>
     splitState(splitThinking(resp).answer).answer.trim();
@@ -304,35 +311,120 @@ Future<String> _mergeRequest(String input) async {
   return _parseSummary(resp);
 }
 
-/// Reduce step, chunked so the merge input fits the window too:
-/// merge batches first, then merge the partial summaries.
+/// Reduce: merge in budget-sized batches, then merge the partial summaries,
+/// repeating until everything fits ONE final request. Every input is bounded,
+/// so the server never silently truncates it against its context window.
 Future<String> _mergeEvents(List<String> events) async {
   final budget = _chunkCharsFor();
-  final joined = events.join("\n\n");
-  if (joined.length <= budget) {
-    return _mergeRequest(
-        "Event lists of the scene parts, in chronological order:\n\n$joined");
-  }
-  final partial = <String>[];
-  final buf = StringBuffer();
-  Future<void> flush() async {
-    if (buf.isEmpty) return;
-    partial.add(await _mergeRequest(
-        "Event lists of the scene parts, in chronological order:\n\n$buf"));
-    buf.clear();
-  }
-
-  for (final e in events) {
+  var lists = events;
+  var round = 0;
+  while (true) {
     if (generationCancelled) return "";
-    if (buf.isNotEmpty && buf.length + e.length > budget) await flush();
-    if (buf.isNotEmpty) buf.write("\n\n");
-    buf.write(e);
+
+    // Ни один элемент не больше бюджета: oversized режем по строкам.
+    final normalized = <String>[];
+    for (final e in lists) {
+      if (e.length <= budget) {
+        normalized.add(e);
+      } else {
+        normalized.addAll(_splitOversized(e, budget));
+      }
+    }
+    lists = normalized;
+    if (lists.isEmpty) return "";
+
+    final joined = lists.join("\n\n");
+    if (joined.length <= budget) {
+      rpSceneProgress.value = "Σ 1/1";
+      return _mergeRequest(
+        "Event lists of the scene parts, in chronological order:\n\n$joined",
+      );
+    }
+
+    round++;
+    var total = 0, size = 0; // сколько батчей будет в этом раунде
+    for (final e in lists) {
+      if (size > 0 && size + e.length > budget) {
+        total++;
+        size = 0;
+      }
+      size += e.length + 2;
+    }
+    if (size > 0) total++;
+
+    final partial = <String>[];
+    final buf = StringBuffer();
+    var done = 0;
+    Future<void> flush() async {
+      if (buf.isEmpty) return;
+      rpSceneProgress.value = "Σ ${++done}/$total";
+      final merged = await _mergeRequest(
+        "Event lists of the scene parts, in chronological order:\n\n$buf",
+      );
+      buf.clear();
+      if (merged.isNotEmpty) partial.add(merged);
+    }
+
+    for (final e in lists) {
+      if (generationCancelled) return "";
+      if (buf.isNotEmpty && buf.length + e.length > budget) await flush();
+      if (buf.isNotEmpty) buf.write("\n\n");
+      buf.write(e);
+    }
+    await flush();
+    if (generationCancelled) return "";
+    if (partial.isEmpty) return "";
+
+    // Если модель перестала сжимать (выход >= входа), раунды не сойдутся:
+    // жёстко ограничиваем каждый partial, чтобы сумма всё равно уменьшилась.
+    if (partial.length >= lists.length) {
+      final cap = (budget ~/ partial.length).clamp(200, budget);
+      lists =
+          partial.map((p) => p.length > cap ? p.substring(0, cap) : p).toList();
+    } else {
+      lists = partial;
+    }
+
+    if (round >= 8) {
+      // патологический случай: берём что влезает, финальный merge
+      final b = StringBuffer();
+      for (final p in lists) {
+        if (b.length + p.length > budget) break;
+        if (b.isNotEmpty) b.write("\n\n");
+        b.write(p);
+      }
+      rpSceneProgress.value = "Σ 1/1";
+      return _mergeRequest(
+        "Event lists of the scene parts, in chronological order:\n\n$b",
+      );
+    }
   }
-  await flush();
-  if (generationCancelled) return "";
-  return _mergeRequest(
-      "Event lists of the scene parts, in chronological order:\n\n"
-      "${partial.join("\n\n")}");
+}
+
+/// Режет один oversized-список на куски <= budget по границам строк.
+List<String> _splitOversized(String text, int budget) {
+  final parts = <String>[];
+  final buf = StringBuffer();
+  for (final line in text.split("\n")) {
+    if (line.length > budget) {
+      if (buf.isNotEmpty) {
+        parts.add(buf.toString());
+        buf.clear();
+      }
+      for (var i = 0; i < line.length; i += budget) {
+        parts.add(line.substring(i, (i + budget).clamp(0, line.length)));
+      }
+      continue;
+    }
+    if (buf.isNotEmpty && buf.length + line.length + 1 > budget) {
+      parts.add(buf.toString());
+      buf.clear();
+    }
+    if (buf.isNotEmpty) buf.write("\n");
+    buf.write(line);
+  }
+  if (buf.isNotEmpty) parts.add(buf.toString());
+  return parts;
 }
 
 Future<String> _requestSceneSummary(String carrierId) async {
@@ -358,7 +450,8 @@ Future<String> _requestSceneSummary(String carrierId) async {
   for (var i = 0; i < chunks.length; i++) {
     if (generationCancelled) return "";
     rpSceneProgress.value = "${i + 1}/${chunks.length}";
-    final input = "Part ${i + 1} of ${chunks.length} of the scene transcript. "
+    final input =
+        "Part ${i + 1} of ${chunks.length} of the scene transcript. "
         "Extract events from THIS part only.\n"
         "<transcript>\n${chunks[i]}\n</transcript>";
     final resp = await _summaryComplete([

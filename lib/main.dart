@@ -2953,9 +2953,13 @@ class _ChatCardDrawerState extends State<ChatCardDrawer> {
                                             ),
                                             const SizedBox(width: 8),
                                             Text(
-                                              l10n.rpSceneProgress(
-                                                progress,
-                                              ),
+                                              progress.startsWith("Σ")
+                                                  ? l10n.rpSceneMergeProgress(
+                                                      progress
+                                                          .substring(1)
+                                                          .trim())
+                                                  : l10n.rpSceneProgress(
+                                                      progress),
                                             ),
                                           ],
                                         ),
