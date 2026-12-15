@@ -28,6 +28,7 @@ import 'worker/thinking.dart';
 import 'worker/rp_state.dart';
 import 'worker/rp_cards.dart';
 import 'worker/rp_scenes.dart';
+import 'widgets/chat_nav.dart';
 
 import 'package:shared_preferences/shared_preferences.dart';
 // ignore: depend_on_referenced_packages
