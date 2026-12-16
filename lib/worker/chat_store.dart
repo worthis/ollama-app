@@ -614,6 +614,14 @@ void createChat(String uuid, String title) {
   _enqueue((b) => b.putChat(chat));
 }
 
+/// Возвращает ранее удалённый чат со всеми настройками (RP-карточки, режим,
+/// backstory, модель) — для undo после удаления всех сообщений.
+void restoreChat(ChatInfo chat) {
+  chatList.removeWhere((c) => c.uuid == chat.uuid);
+  chatList.insert(0, chat);
+  _enqueue((b) => b.putChat(chat));
+}
+
 void renameChat(String uuid, String title) {
   final chat = findChat(uuid);
   if (chat == null) return;

@@ -34,6 +34,15 @@ final ValueNotifier<String?> rpSceneProgress = ValueNotifier<String?>(null);
 /// Seconds left of a rate-limit backoff pause, null when not waiting.
 final ValueNotifier<int?> rpSceneRetryWait = ValueNotifier<int?>(null);
 
+/// Монотонный id текущего запуска саммаризации. Новый запуск (или новая
+/// генерация ответа, см. [invalidateSceneSummaries]) делает старые запуски
+/// «мёртвыми»: их паузы прерываются и они больше не трогают общее состояние.
+int _sceneRun = 0;
+
+/// Вызывается при старте обычной генерации, чтобы саммаризатор, переживший
+/// Stop в rate-limit-паузе, не «ожил» после сброса флага отмены.
+void invalidateSceneSummaries() => _sceneRun++;
+
 // --- rate limiting ----------------------------------------------------------
 // OpenAI-compatible providers (Google Gemini, ...) cap requests/tokens per
 // minute. The map-reduce summarizer fires many requests back-to-back and can
@@ -57,10 +66,10 @@ Duration _pace =
 DateTime? _lastRequest;
 
 /// Cancellable sleep: checks Stop every second.
-Future<void> _pause(Duration d) async {
+Future<void> _pause(Duration d, bool Function() dead) async {
   final end = DateTime.now().add(d);
   while (DateTime.now().isBefore(end)) {
-    if (generationCancelled) return;
+    if (dead()) return;
     final left = end.difference(DateTime.now());
     await Future.delayed(
       left > const Duration(seconds: 1) ? const Duration(seconds: 1) : left,
@@ -69,15 +78,16 @@ Future<void> _pause(Duration d) async {
 }
 
 /// chatComplete for summarizer side requests, with rate-limit retry/pacing.
-Future<String> _summaryComplete(List<LlmMessage> messages) async {
+Future<String> _summaryComplete(
+    List<LlmMessage> messages, bool Function() dead) async {
   var attempt = 0;
   while (true) {
-    if (generationCancelled) return "";
+    if (dead()) return "";
     if (_pace > Duration.zero && _lastRequest != null) {
       final wait = _pace - DateTime.now().difference(_lastRequest!);
-      if (wait > Duration.zero) await _pause(wait);
+      if (wait > Duration.zero) await _pause(wait, dead);
     }
-    if (generationCancelled) return "";
+    if (dead()) return "";
     try {
       final resp = await chatComplete(
         model: model!,
@@ -85,18 +95,21 @@ Future<String> _summaryComplete(List<LlmMessage> messages) async {
         messages: messages,
         cancellable: true, // Stop обрывает и in-flight запрос
       );
-      if (generationCancelled) return "";
+      if (dead()) return "";
       _lastRequest = DateTime.now();
       return resp;
     } catch (e) {
-      if (generationCancelled) return "";
+      if (dead()) return "";
       if (!_isRateLimit(e) || attempt >= 3) rethrow;
       final wait = Duration(seconds: 20 * (1 << attempt)); // 20/40/80 с
       _pace = wait;
       attempt++;
-      rpSceneRetryWait.value = wait.inSeconds;
-      await _pause(wait);
-      rpSceneRetryWait.value = null;
+      // тикающий обратный отсчёт вместо статичного числа на всю паузу
+      for (var left = wait.inSeconds; left > 0 && !dead(); left--) {
+        rpSceneRetryWait.value = left;
+        await Future.delayed(const Duration(seconds: 1));
+      }
+      if (!dead()) rpSceneRetryWait.value = null;
     }
   }
 }
@@ -193,10 +206,9 @@ void reanchorRemovedSummaries(List<types.Message> removed, int cutIndex) {
 /// Chunk budget derived from the effective context window, so EVERY message
 /// actually reaches the model. ~3 chars/token, conservative for CYR/CJK.
 int _chunkCharsFor() {
-  final ctx =
-      (prefs?.getBool("useCustomParams") ?? false)
-          ? (prefs?.getInt("numCtx") ?? 4096)
-          : 4096; // server default is unknown; stay conservative
+  final ctx = (prefs?.getBool("useCustomParams") ?? false)
+      ? (prefs?.getInt("numCtx") ?? 4096)
+      : 4096; // server default is unknown; stay conservative
   const reserve = 1500; // system prompt + generated events/summary
   final tokens = (ctx - reserve).clamp(512, ctx);
   return tokens * 3;
@@ -282,7 +294,8 @@ List<String> _transcriptChunks(List<types.Message> scene) {
   for (final m in scene) {
     if (m is types.TextMessage) {
       final who = m.author.id == user.id ? "Player" : "Character";
-      lines.add("[${++n}] $who: ${splitState(m.text).answer}");
+      lines.add(
+          "[${++n}] $who: ${splitState(splitThinking(m.text).answer).answer}");
     } else if (m is types.ImageMessage) {
       lines.add("[${++n}] <image attached>");
     } else if (m is types.FileMessage) {
@@ -303,23 +316,23 @@ List<String> _transcriptChunks(List<types.Message> scene) {
   return chunks;
 }
 
-Future<String> _mergeRequest(String input) async {
+Future<String> _mergeRequest(String input, bool Function() dead) async {
   final resp = await _summaryComplete([
     LlmMessage("system", _mergerSystem),
     LlmMessage("user", input),
-  ]);
+  ], dead);
   return _parseSummary(resp);
 }
 
 /// Reduce: merge in budget-sized batches, then merge the partial summaries,
 /// repeating until everything fits ONE final request. Every input is bounded,
 /// so the server never silently truncates it against its context window.
-Future<String> _mergeEvents(List<String> events) async {
+Future<String> _mergeEvents(List<String> events, bool Function() dead) async {
   final budget = _chunkCharsFor();
   var lists = events;
   var round = 0;
   while (true) {
-    if (generationCancelled) return "";
+    if (dead()) return "";
 
     // Ни один элемент не больше бюджета: oversized режем по строкам.
     final normalized = <String>[];
@@ -338,6 +351,7 @@ Future<String> _mergeEvents(List<String> events) async {
       rpSceneProgress.value = "Σ 1/1";
       return _mergeRequest(
         "Event lists of the scene parts, in chronological order:\n\n$joined",
+        dead,
       );
     }
 
@@ -360,19 +374,20 @@ Future<String> _mergeEvents(List<String> events) async {
       rpSceneProgress.value = "Σ ${++done}/$total";
       final merged = await _mergeRequest(
         "Event lists of the scene parts, in chronological order:\n\n$buf",
+        dead,
       );
       buf.clear();
       if (merged.isNotEmpty) partial.add(merged);
     }
 
     for (final e in lists) {
-      if (generationCancelled) return "";
+      if (dead()) return "";
       if (buf.isNotEmpty && buf.length + e.length > budget) await flush();
       if (buf.isNotEmpty) buf.write("\n\n");
       buf.write(e);
     }
     await flush();
-    if (generationCancelled) return "";
+    if (dead()) return "";
     if (partial.isEmpty) return "";
 
     // Если модель перестала сжимать (выход >= входа), раунды не сойдутся:
@@ -396,6 +411,7 @@ Future<String> _mergeEvents(List<String> events) async {
       rpSceneProgress.value = "Σ 1/1";
       return _mergeRequest(
         "Event lists of the scene parts, in chronological order:\n\n$b",
+        dead,
       );
     }
   }
@@ -427,7 +443,8 @@ List<String> _splitOversized(String text, int budget) {
   return parts;
 }
 
-Future<String> _requestSceneSummary(String carrierId) async {
+Future<String> _requestSceneSummary(
+    String carrierId, bool Function() dead) async {
   _pace = Duration.zero;
   _lastRequest = null;
   final chunks = _transcriptChunks(sceneMessages(carrierId));
@@ -440,7 +457,7 @@ Future<String> _requestSceneSummary(String carrierId) async {
     final resp = await _summaryComplete([
       LlmMessage("system", _summarizerSystem),
       LlmMessage("user", input),
-    ]);
+    ], dead);
     return _parseSummary(resp);
   }
 
@@ -448,20 +465,19 @@ Future<String> _requestSceneSummary(String carrierId) async {
   // actually read; requests are paced/retried to respect provider RPM/TPM.
   final events = <String>[];
   for (var i = 0; i < chunks.length; i++) {
-    if (generationCancelled) return "";
+    if (dead()) return "";
     rpSceneProgress.value = "${i + 1}/${chunks.length}";
-    final input =
-        "Part ${i + 1} of ${chunks.length} of the scene transcript. "
+    final input = "Part ${i + 1} of ${chunks.length} of the scene transcript. "
         "Extract events from THIS part only.\n"
         "<transcript>\n${chunks[i]}\n</transcript>";
     final resp = await _summaryComplete([
       LlmMessage("system", _extractorSystem),
       LlmMessage("user", input),
-    ]);
+    ], dead);
     events.add(_parseEvents(resp));
   }
   rpSceneProgress.value = null;
-  return _mergeEvents(events);
+  return _mergeEvents(events, dead);
 }
 
 Future<bool> summarizeScene(
@@ -481,11 +497,13 @@ Future<bool> summarizeScene(
     return false;
   }
   final uuid = chatUuid!;
+  final run = ++_sceneRun;
+  bool dead() => generationCancelled || run != _sceneRun;
   chatAllowed = false;
   setState(() {});
   try {
-    final text = await _requestSceneSummary(carrierId);
-    if (generationCancelled) return false;
+    final text = await _requestSceneSummary(carrierId, dead);
+    if (dead()) return false;
     if (text.isEmpty) {
       messenger.showSnackBar(
         SnackBar(content: Text(l10n.rpSceneFailed), showCloseIcon: true),
@@ -509,10 +527,13 @@ Future<bool> summarizeScene(
     );
     return false;
   } finally {
-    rpSceneProgress.value = null;
-    rpSceneRetryWait.value = null;
-    chatAllowed = true;
-    setState(() {});
+    // не трогаем общее состояние, если этот запуск уже сменили новым
+    if (run == _sceneRun) {
+      rpSceneProgress.value = null;
+      rpSceneRetryWait.value = null;
+      chatAllowed = true;
+      setState(() {});
+    }
   }
 }
 

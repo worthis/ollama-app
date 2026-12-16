@@ -63,14 +63,21 @@ class SceneBoundary extends StatelessWidget {
   }
 }
 
-/// Оборачивает пузырь сообщения: добавляет разделитель под носителем саммари
-/// и регистрирует ключ для навигации (см. chat_nav.dart).
+/// Оборачивает пузырь сообщения: добавляет разделитель под носителем саммари.
+/// Пузырь выравнивается по автору и сохраняет свою ширину; на всю ширину
+/// растягивается только разделитель. Ключи для навигации регистрирует navWrap.
 Widget withSceneBoundary(types.Message message, Widget bubble) {
-  final carrier = sceneSummaryOf(message) != null;
-  if (!carrier) return bubble;
+  if (sceneSummaryOf(message) == null) return bubble;
+  final isUser = message.author.id == user.id;
   return Column(
     mainAxisSize: MainAxisSize.min,
     crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [bubble, SceneBoundary(message: message)],
+    children: [
+      Align(
+        alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
+        child: bubble,
+      ),
+      SceneBoundary(message: message),
+    ],
   );
 }

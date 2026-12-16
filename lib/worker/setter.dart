@@ -13,6 +13,7 @@ import 'model_picker.dart';
 import 'servers.dart';
 import 'rp_state.dart';
 import 'rp_scenes.dart';
+import '../widgets/chat_nav.dart';
 
 import 'package:ollama_app/l10n/gen/app_localizations.dart';
 
@@ -36,12 +37,14 @@ void setModel(BuildContext context, Function setState) {
 /// Makes [picked] the model of the current (or, if wanted, a new) chat.
 void selectModel(
     BuildContext context, Function setState, ServerModel picked) async {
+  if (!chatAllowed) return;
   final changed = picked.name != model || picked.server.id != modelServer?.id;
   if (changed &&
       (prefs!.getBool("resetOnModelSelect") ?? true) &&
       allowMultipleChats) {
     messages = [];
     chatUuid = null;
+    clearChatNavKeys();
   }
   setState(() {
     model = picked.name;
@@ -77,6 +80,7 @@ void selectModel(
 }
 
 void addModel(BuildContext context, Function setState, LlmServer server) async {
+  if (!chatAllowed) return;
   final ollamaClient = ollamaClientFor(server);
   bool canceled = false;
   bool networkError = false;
@@ -281,6 +285,7 @@ void addModel(BuildContext context, Function setState, LlmServer server) async {
     if (prefs!.getBool("resetOnModelSelect") ?? true && allowMultipleChats) {
       messages = [];
       chatUuid = null;
+      clearChatNavKeys();
     }
     model = requestedModel;
     if (model!.split(":").length == 1) {
@@ -416,6 +421,7 @@ types.Message chatMessage(StoredMessage message) {
 /// Saves the visible chat ([messages]) as chat [uuid].
 void saveChat(String uuid, Function setState) async {
   if (findChat(uuid) == null) return;
+  if (uuid != chatUuid) return;
   if (messages.isEmpty && uuid == chatUuid) {
     // an emptied chat is deleted, but its files stay for a possible undo
     removeChat(uuid, keepFiles: true);
@@ -446,6 +452,7 @@ void loadChat(String uuid, Function setState) async {
   if (chat == null) return;
   messages = [];
   model = null;
+  clearChatNavKeys();
   setState(() {});
   final stored = await chatMessages(uuid);
   if (chatUuid != uuid) return;

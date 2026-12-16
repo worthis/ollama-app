@@ -94,8 +94,7 @@ Future<List<LlmMessage>> getHistory(
   if (hasBackstory || scenes.isNotEmpty) {
     final buf = StringBuffer("<story_so_far>\n");
     if (hasBackstory) {
-      buf.writeln(
-          "## Prologue (earlier story, imported)\n$backstory\n");
+      buf.writeln("## Prologue (earlier story, imported)\n$backstory\n");
     }
     for (var i = 0; i < scenes.length; i++) {
       buf.writeln("## Scene ${i + 1}\n${scenes[i].text}\n");
@@ -306,6 +305,7 @@ Future<String> send(String value, BuildContext context, Function setState,
     messages.insert(0, message);
   }
 
+  invalidateSceneSummaries();
   chatAllowed = false;
   setState(() {});
   final history = await getHistory(addToSystem);
@@ -520,6 +520,7 @@ Future<void> regenerateLast(BuildContext context, Function setState) async {
   final uuid = chatUuid!;
   messages.removeAt(a);
   updateRpStateNotifier();
+  invalidateSceneSummaries();
   chatAllowed = false;
   final newId = const Uuid().v4();
   streamingMessageId = newId;
@@ -678,11 +679,20 @@ Future<void> refreshSceneState(BuildContext context, Function setState) async {
     return;
   }
   final uuid = chatUuid!;
+  invalidateSceneSummaries();
   chatAllowed = false;
   setState(() {});
   try {
     final snapshot = currentState();
-    final history = await getHistory(null, false); // без инъекции state (П8)
+    final history = await getHistory(null, false);
+    final command = stateRefreshCommandFor(chatStateParams(), snapshot);
+    if (history.isNotEmpty && history.last.role == "user") {
+      final last = history.last;
+      history[history.length - 1] =
+          LlmMessage("user", "${last.content}\n\n$command", last.images);
+    } else {
+      history.add(LlmMessage("user", command));
+    }
     final resp = await chatComplete(
       model: model!,
       cancellable: true,

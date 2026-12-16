@@ -151,7 +151,13 @@ void _deleteMessages(
               onPressed: () {
                 if (!chatAllowed) return;
                 if (chatUuid != uuid && chatUuid != null) return;
-                if (findChat(uuid) == null) createChat(uuid, title);
+                if (findChat(uuid) == null) {
+                  if (chat != null) {
+                    restoreChat(chat);
+                  } else {
+                    createChat(uuid, title);
+                  }
+                }
                 chatUuid = uuid;
                 messages = before;
                 updateRpStateNotifier();

@@ -10,9 +10,12 @@ final Map<String, GlobalKey> chatNavKeys = {};
 GlobalKey chatNavKeyFor(String id) =>
     chatNavKeys.putIfAbsent(id, () => GlobalKey());
 
+/// Очищает реестр при смене/сбросе чата, чтобы GlobalKey не копились.
+void clearChatNavKeys() => chatNavKeys.clear();
+
 enum ChatNavMode { ends, user, scenes }
 
-/// Оборачивает пузырь: регистрирует ключ (для навигации) + разделитель сцены.
+/// Оборачивает пузырь: регистрирует ключ (для навигации).
 Widget navWrap(types.Message message, Widget bubble) {
   return KeyedSubtree(
     key: chatNavKeyFor(message.id),
@@ -101,22 +104,23 @@ class _ChatNavOverlayState extends State<ChatNavOverlay> {
     _jumpToMessage(target, p);
   }
 
-  void _jumpToMessage(String id, ScrollPosition p) {
+  Future<void> _jumpToMessage(String id, ScrollPosition p) async {
     final i = messages.indexWhere((m) => m.id == id);
     if (i < 0) return;
-    // грубая оценка смещения, затем доводка ensureVisible
+    // грубая оценка смещения, затем доводка ensureVisible.
+    // Важно: дождаться конца анимации — раньше postFrameCallback срабатывал
+    // через один кадр, целевой виджет ещё не был построен и прыжок срывался.
     final est = messages.length <= 1
         ? 0.0
         : p.maxScrollExtent * i / (messages.length - 1);
-    p.animateTo(est.clamp(p.minScrollExtent, p.maxScrollExtent),
+    await p.animateTo(est.clamp(p.minScrollExtent, p.maxScrollExtent),
         duration: const Duration(milliseconds: 300), curve: Curves.easeOut);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final ctx = chatNavKeys[id]?.currentContext;
-      if (ctx != null && ctx.mounted) {
-        Scrollable.ensureVisible(ctx,
-            alignment: 0.15, duration: const Duration(milliseconds: 200));
-      }
-    });
+    if (!mounted) return;
+    final ctx = chatNavKeys[id]?.currentContext;
+    if (ctx != null && ctx.mounted) {
+      await Scrollable.ensureVisible(ctx,
+          alignment: 0.15, duration: const Duration(milliseconds: 200));
+    }
   }
 
   void _up() => _mode == ChatNavMode.ends ? _toEnds(true) : _jumpAnchor(true);
@@ -138,6 +142,7 @@ class _ChatNavOverlayState extends State<ChatNavOverlay> {
         ChatNavMode.scenes => Icons.flag_rounded,
       };
 
+  // TODO(l10n): вынести в app_*.arb при следующем проходе локализации.
   String _modeTip(BuildContext c) => switch (_mode) {
         ChatNavMode.ends => "Начало / конец",
         ChatNavMode.user => "По сообщениям пользователя",
