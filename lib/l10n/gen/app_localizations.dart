@@ -2186,6 +2186,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Summarizing scene… merging parts {part}'**
   String rpSceneMergeProgress(String part);
+
+  /// No description provided for @chatNavEnds.
+  ///
+  /// In en, this message translates to:
+  /// **'Start / end'**
+  String get chatNavEnds;
+
+  /// No description provided for @chatNavUser.
+  ///
+  /// In en, this message translates to:
+  /// **'By user messages'**
+  String get chatNavUser;
+
+  /// No description provided for @chatNavScenes.
+  ///
+  /// In en, this message translates to:
+  /// **'By scene boundaries'**
+  String get chatNavScenes;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

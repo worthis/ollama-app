@@ -1120,4 +1120,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String rpSceneMergeProgress(String part) {
     return 'Summarizing scene… merging parts $part';
   }
+
+  @override
+  String get chatNavEnds => 'Start / end';
+
+  @override
+  String get chatNavUser => 'By user messages';
+
+  @override
+  String get chatNavScenes => 'By scene boundaries';
 }

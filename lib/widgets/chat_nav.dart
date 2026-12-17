@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_chat_types/flutter_chat_types.dart' as types;
 
+import '../l10n/gen/app_localizations.dart';
 import '../main.dart';
 import '../worker/rp_scenes.dart';
 
@@ -31,29 +32,44 @@ class ChatNavOverlay extends StatefulWidget {
 }
 
 class _ChatNavOverlayState extends State<ChatNavOverlay> {
-  ScrollPosition? _pos;
+  // ВАЖНО: ScrollNotification.metrics — это FixedScrollMetrics (снимок через
+  // copyWith()), а НЕ живой ScrollPosition. Проверка `metrics is ScrollPosition`
+  // всегда false — раньше _pos оставался null и все режимы молчали.
+  // Живую позицию берём из Scrollable по контексту уведомления.
+  BuildContext? _scrollContext;
   bool _visible = false;
   ChatNavMode _mode = ChatNavMode.ends;
   Timer? _hide;
-  double _lastPixels = 0;
+
+  ScrollPosition? get _position {
+    final ctx = _scrollContext;
+    if (ctx == null || !ctx.mounted) return null;
+    return Scrollable.maybeOf(ctx, axis: Axis.vertical)?.position;
+  }
 
   void _onScroll(ScrollNotification n) {
-    if (n.metrics is ScrollPosition) _pos = n.metrics as ScrollPosition;
+    // depth != 0 — вложенные скроллы (горизонтальные блоки кода и т.п.)
+    if (n.depth != 0 || n.metrics.axis != Axis.vertical) return;
+    _scrollContext = n.context;
     // показываем только при пользовательском скролле
     if (n is ScrollUpdateNotification && n.dragDetails != null) {
-      _lastPixels = n.metrics.pixels;
-      if (!_visible) setState(() => _visible = true);
-      _hide?.cancel();
-      _hide = Timer(const Duration(milliseconds: 2500), () {
-        if (mounted) setState(() => _visible = false);
-      });
+      _show();
     }
+  }
+
+  void _show() {
+    if (!_visible) setState(() => _visible = true);
+    _hide?.cancel();
+    _hide = Timer(const Duration(milliseconds: 2500), () {
+      if (mounted) setState(() => _visible = false);
+    });
   }
 
   // reversed-список: pixels=0 = низ (новые), maxScrollExtent = верх (старые)
   void _toEnds(bool up) {
-    final p = _pos;
+    final p = _position;
     if (p == null) return;
+    _show();
     p.animateTo(up ? p.maxScrollExtent : p.minScrollExtent,
         duration: const Duration(milliseconds: 350),
         curve: Curves.easeOutCubic);
@@ -73,10 +89,11 @@ class _ChatNavOverlayState extends State<ChatNavOverlay> {
   }
 
   void _jumpAnchor(bool up) {
-    final p = _pos;
+    final p = _position;
     if (p == null) return;
     final ids = _anchors(); // newest-first
     if (ids.isEmpty) return;
+    _show();
     // текущая позиция в долях от низа
     final frac = p.maxScrollExtent <= 0 ? 0.0 : p.pixels / p.maxScrollExtent;
     final approxIdx = (frac * (messages.length - 1)).round();
@@ -107,19 +124,27 @@ class _ChatNavOverlayState extends State<ChatNavOverlay> {
   Future<void> _jumpToMessage(String id, ScrollPosition p) async {
     final i = messages.indexWhere((m) => m.id == id);
     if (i < 0) return;
-    // грубая оценка смещения, затем доводка ensureVisible.
-    // Важно: дождаться конца анимации — раньше postFrameCallback срабатывал
-    // через один кадр, целевой виджет ещё не был построен и прыжок срывался.
-    final est = messages.length <= 1
+    // Грубая оценка смещения, затем доводка ensureVisible. Цель может быть
+    // ещё не построена (вне cacheExtent) — шагаем на экран в нужную сторону
+    // и пробуем снова, иначе прыжок молча срывается.
+    var est = messages.length <= 1
         ? 0.0
         : p.maxScrollExtent * i / (messages.length - 1);
-    await p.animateTo(est.clamp(p.minScrollExtent, p.maxScrollExtent),
-        duration: const Duration(milliseconds: 300), curve: Curves.easeOut);
-    if (!mounted) return;
-    final ctx = chatNavKeys[id]?.currentContext;
-    if (ctx != null && ctx.mounted) {
-      await Scrollable.ensureVisible(ctx,
-          alignment: 0.15, duration: const Duration(milliseconds: 200));
+    for (var attempt = 0; attempt < 5; attempt++) {
+      await p.animateTo(est.clamp(p.minScrollExtent, p.maxScrollExtent),
+          duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
+      if (!mounted) return;
+      final ctx = chatNavKeys[id]?.currentContext;
+      if (ctx != null && ctx.mounted) {
+        await Scrollable.ensureVisible(ctx,
+            alignment: 0.15, duration: const Duration(milliseconds: 200));
+        return;
+      }
+      final approxIdx = p.maxScrollExtent <= 0
+          ? 0.0
+          : p.pixels / p.maxScrollExtent * (messages.length - 1);
+      est = p.pixels +
+          (i > approxIdx ? p.viewportDimension : -p.viewportDimension);
     }
   }
 
@@ -130,10 +155,7 @@ class _ChatNavOverlayState extends State<ChatNavOverlay> {
   void _cycle() {
     setState(() => _mode =
         ChatNavMode.values[(_mode.index + 1) % ChatNavMode.values.length]);
-    _hide?.cancel();
-    _hide = Timer(const Duration(milliseconds: 2500), () {
-      if (mounted) setState(() => _visible = false);
-    });
+    _show();
   }
 
   IconData get _modeIcon => switch (_mode) {
@@ -142,12 +164,14 @@ class _ChatNavOverlayState extends State<ChatNavOverlay> {
         ChatNavMode.scenes => Icons.flag_rounded,
       };
 
-  // TODO(l10n): вынести в app_*.arb при следующем проходе локализации.
-  String _modeTip(BuildContext c) => switch (_mode) {
-        ChatNavMode.ends => "Начало / конец",
-        ChatNavMode.user => "По сообщениям пользователя",
-        ChatNavMode.scenes => "По границам сцен",
-      };
+  String _modeTip(BuildContext c) {
+    final l10n = AppLocalizations.of(c)!;
+    return switch (_mode) {
+      ChatNavMode.ends => l10n.chatNavEnds,
+      ChatNavMode.user => l10n.chatNavUser,
+      ChatNavMode.scenes => l10n.chatNavScenes,
+    };
+  }
 
   @override
   void dispose() {

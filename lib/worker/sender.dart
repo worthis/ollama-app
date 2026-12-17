@@ -330,6 +330,7 @@ Future<String> send(String value, BuildContext context, Function setState,
   final String usedProvider = modelServer!.id;
   final String usedServer = modelServer!.displayName;
   final clock = Stopwatch()..start();
+  int lastUiMs = 0;
   int? firstTokenMs;
   Map<String, dynamic> serverUsage = {};
 
@@ -405,11 +406,14 @@ Future<String> send(String value, BuildContext context, Function setState,
       }
       raw += delta.content;
       fieldThinking += delta.thinking;
-      update();
-      if (streamUi) {
-        showAnswer();
-        if (onStream != null) onStream(text, false);
-        setState(() {});
+      if (clock.elapsedMilliseconds - lastUiMs >= 80) {
+        lastUiMs = clock.elapsedMilliseconds;
+        update();
+        if (streamUi) {
+          showAnswer();
+          if (onStream != null) onStream(text, false);
+          setState(() {});
+        }
       }
     }
     if (streamUi) {
@@ -420,8 +424,8 @@ Future<String> send(String value, BuildContext context, Function setState,
   }
   // the stream is over: a trailing partial "<state" prefix (if any) never
   // became a block, so it is literal text - show it again
-  update(streaming: false);
   final bool cancelled = generationCancelled;
+  update(streaming: cancelled || error != null);
   clock.stop();
   streamingMessageId = null;
   chatAllowed = true;
@@ -479,6 +483,21 @@ Future<String> send(String value, BuildContext context, Function setState,
   saveChat(uuid, setState);
   setState(() {});
   heavyHaptic();
+
+  // RP: блок <state> был, но JSON битый -> чиним фоновым запросом, чат не блокируем.
+  if (latestState == null && !cancelled && chatRpMode(uuid) && rpStateEnabled) {
+    final broken = lastStateBlockRaw(splitThinking(raw).answer);
+    if (broken != null && parseState(broken) == null) {
+      repairStateJson(broken, text).then((repaired) {
+        if (repaired != null && chatUuid == uuid) {
+          // чат мог смениться за время запроса
+          attachState(newId, repaired);
+          saveChat(uuid, setState);
+          setState(() {});
+        }
+      });
+    }
+  }
 
   if (error != null) {
     messenger.showSnackBar(SnackBar(
@@ -541,6 +560,7 @@ Future<void> regenerateLast(BuildContext context, Function setState) async {
   final usedProvider = modelServer!.id;
   final usedServer = modelServer!.displayName;
   final clock = Stopwatch()..start();
+  int lastUiMs = 0;
   int? firstTokenMs;
   Map<String, dynamic> serverUsage = {};
 
@@ -614,10 +634,13 @@ Future<void> regenerateLast(BuildContext context, Function setState) async {
       }
       raw += delta.content;
       fieldThinking += delta.thinking;
-      update();
-      if (streamUi) {
-        showAnswer();
-        setState(() {});
+      if (clock.elapsedMilliseconds - lastUiMs >= 80) {
+        lastUiMs = clock.elapsedMilliseconds;
+        update();
+        if (streamUi) {
+          showAnswer();
+          setState(() {});
+        }
       }
     }
     if (streamUi) {
@@ -626,8 +649,8 @@ Future<void> regenerateLast(BuildContext context, Function setState) async {
   } catch (e) {
     error = e.toString();
   }
-  update(streaming: false);
   final bool cancelled = generationCancelled;
+  update(streaming: cancelled || error != null);
   clock.stop();
   streamingMessageId = null;
   chatAllowed = true;
@@ -655,6 +678,22 @@ Future<void> regenerateLast(BuildContext context, Function setState) async {
   rpScenesNotifier.value++;
   setState(() {});
   heavyHaptic();
+
+  // RP: блок <state> был, но JSON битый -> чиним фоновым запросом, чат не блокируем.
+  if (latestState == null && !cancelled && chatRpMode(uuid) && rpStateEnabled) {
+    final broken = lastStateBlockRaw(splitThinking(raw).answer);
+    if (broken != null && parseState(broken) == null) {
+      repairStateJson(broken, text).then((repaired) {
+        if (repaired != null && chatUuid == uuid) {
+          // чат мог смениться за время запроса
+          attachState(newId, repaired);
+          saveChat(uuid, setState);
+          setState(() {});
+        }
+      });
+    }
+  }
+
   if (error != null) {
     messenger.showSnackBar(SnackBar(
         content: Text(error),
@@ -696,10 +735,8 @@ Future<void> refreshSceneState(BuildContext context, Function setState) async {
     final resp = await chatComplete(
       model: model!,
       cancellable: true,
-      messages: [
-        ...history,
-        LlmMessage("user", stateRefreshCommandFor(chatStateParams(), snapshot))
-      ],
+      options: summaryOptions(),
+      messages: history,
     );
     if (generationCancelled) return;
     final st = splitState(resp).state ?? parseState(resp);

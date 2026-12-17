@@ -201,3 +201,51 @@ Map<String, dynamic>? parseState(String text) {
   } catch (_) {}
   return null;
 }
+
+/// Сырое содержимое ПОСЛЕДНЕГО <state>…</state> блока (даже если JSON битый).
+/// Нужно, чтобы попробовать починить снапшот, а не терять его молча.
+String? lastStateBlockRaw(String text) {
+  String? raw;
+  for (final m in _stateBlock.allMatches(text)) {
+    raw = m.group(1);
+  }
+  return raw?.trim();
+}
+
+/// Чинит битый JSON снапшота крошечным фоновым запросом при нулевой температуре.
+/// Контекст: прошлый снапшот + последний ход (НЕ вся история). Прошлый снапшот
+/// хранит все накопленные факты, последний ход — свежие изменения этого ответа.
+Future<Map<String, dynamic>?> repairStateJson(
+  String brokenBlock,
+  String turnContext,
+) async {
+  if (model == null) return null;
+  try {
+    final resp = await chatComplete(
+      model: model!,
+      cancellable: false, // фоновый: не трогает отмену основного ответа
+      options: const {"temperature": 0.0, "top_p": 1.0},
+      messages: [
+        const LlmMessage(
+            "system",
+            "You repair a scene-state JSON snapshot. Output ONLY one valid "
+                "compact JSON object. No prose, no markdown, no code fences, no tags. "
+                "Rules: preserve every readable key/value from the broken snapshot; "
+                "for an unreadable value, recover it from the latest turn if it "
+                "changed there, otherwise keep the previous snapshot's value; "
+                "restore any key present in the previous snapshot but missing from "
+                "the broken one, unless the latest turn removed it. NEVER invent "
+                "facts that are in neither the latest turn nor the previous snapshot."),
+        LlmMessage(
+            "user",
+            "Previous valid snapshot:\n"
+                "${jsonEncode(currentState() ?? const <String, dynamic>{})}\n\n"
+                "Latest turn (the scene facts it may have changed):\n$turnContext\n\n"
+                "Broken new snapshot to repair:\n$brokenBlock"),
+      ],
+    );
+    return parseState(resp);
+  } catch (_) {
+    return null;
+  }
+}

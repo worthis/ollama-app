@@ -1411,5 +1411,8 @@
     "rpPrologueEmpty": "Empty — tap to paste a backstory from another chat",
     "rpPrologueHint": "Paste a summary from another chat. Sent before this chat's scenes; not tied to any message.",
     "rpSceneMergeProgress": "Summarizing scene… merging parts {part}",
-    "@rpSceneMergeProgress": { "placeholders": { "part": { "type": "String" } } }
+    "@rpSceneMergeProgress": { "placeholders": { "part": { "type": "String" } } },
+    "chatNavEnds": "Start / end",
+    "chatNavUser": "By user messages",
+    "chatNavScenes": "By scene boundaries"
 }

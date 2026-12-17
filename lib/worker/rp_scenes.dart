@@ -21,6 +21,10 @@ import 'rp_state.dart';
 import 'setter.dart';
 import 'thinking.dart';
 
+Map<String, dynamic> summaryOptions() {
+  return {"temperature": 0.2, "top_p": 0.9};
+}
+
 /// Metadata key: a message carrying it is the last message of a finished
 /// scene; the value is the summary text of that scene.
 const String sceneSummaryKey = "sceneSummary";
@@ -28,8 +32,10 @@ const String sceneSummaryKey = "sceneSummary";
 /// Bumped whenever a summary is added, edited or removed (drawer rebuilds).
 final ValueNotifier<int> rpScenesNotifier = ValueNotifier<int>(0);
 
-/// Progress of a running summarization ("part i/N"), null when idle.
-final ValueNotifier<String?> rpSceneProgress = ValueNotifier<String?>(null);
+/// Progress of a running summarization ("part [done] of [total]"), [merge] - merging step.
+typedef SceneProgress = ({int done, int total, bool merge});
+final ValueNotifier<SceneProgress?> rpSceneProgress =
+    ValueNotifier<SceneProgress?>(null);
 
 /// Seconds left of a rate-limit backoff pause, null when not waiting.
 final ValueNotifier<int?> rpSceneRetryWait = ValueNotifier<int?>(null);
@@ -91,7 +97,7 @@ Future<String> _summaryComplete(
     try {
       final resp = await chatComplete(
         model: model!,
-        options: _summaryOptions(),
+        options: summaryOptions(),
         messages: messages,
         cancellable: true, // Stop обрывает и in-flight запрос
       );
@@ -126,6 +132,22 @@ List<({String id, String text})> finishedScenes() {
     if (s != null) result.add((id: m.id, text: s));
   }
   return result;
+}
+
+int _scenesCacheKey = -1;
+int _scenesCacheLen = -1;
+List<({String id, String text})> _scenesCache = const [];
+
+/// [finishedScenes] с кэшем для частых rebuild (границы сцен строятся на
+/// каждый кадр стриминга). Инвалидация: rpScenesNotifier + длина списка.
+List<({String id, String text})> finishedScenesCached() {
+  if (_scenesCacheKey != rpScenesNotifier.value ||
+      _scenesCacheLen != messages.length) {
+    _scenesCache = finishedScenes();
+    _scenesCacheKey = rpScenesNotifier.value;
+    _scenesCacheLen = messages.length;
+  }
+  return _scenesCache;
 }
 
 String? newestTextId() {
@@ -212,10 +234,6 @@ int _chunkCharsFor() {
   const reserve = 1500; // system prompt + generated events/summary
   final tokens = (ctx - reserve).clamp(512, ctx);
   return tokens * 3;
-}
-
-Map<String, dynamic> _summaryOptions() {
-  return {"temperature": 0.2, "top_p": 0.9};
 }
 
 const String _rules =
@@ -348,7 +366,7 @@ Future<String> _mergeEvents(List<String> events, bool Function() dead) async {
 
     final joined = lists.join("\n\n");
     if (joined.length <= budget) {
-      rpSceneProgress.value = "Σ 1/1";
+      rpSceneProgress.value = (done: 1, total: 1, merge: true);
       return _mergeRequest(
         "Event lists of the scene parts, in chronological order:\n\n$joined",
         dead,
@@ -358,7 +376,7 @@ Future<String> _mergeEvents(List<String> events, bool Function() dead) async {
     round++;
     var total = 0, size = 0; // сколько батчей будет в этом раунде
     for (final e in lists) {
-      if (size > 0 && size + e.length > budget) {
+      if (size > 0 && size + e.length + 2 > budget) {
         total++;
         size = 0;
       }
@@ -371,7 +389,7 @@ Future<String> _mergeEvents(List<String> events, bool Function() dead) async {
     var done = 0;
     Future<void> flush() async {
       if (buf.isEmpty) return;
-      rpSceneProgress.value = "Σ ${++done}/$total";
+      rpSceneProgress.value = (done: ++done, total: total, merge: true);
       final merged = await _mergeRequest(
         "Event lists of the scene parts, in chronological order:\n\n$buf",
         dead,
@@ -382,7 +400,7 @@ Future<String> _mergeEvents(List<String> events, bool Function() dead) async {
 
     for (final e in lists) {
       if (dead()) return "";
-      if (buf.isNotEmpty && buf.length + e.length > budget) await flush();
+      if (buf.isNotEmpty && buf.length + e.length + 2 > budget) await flush();
       if (buf.isNotEmpty) buf.write("\n\n");
       buf.write(e);
     }
@@ -408,7 +426,7 @@ Future<String> _mergeEvents(List<String> events, bool Function() dead) async {
         if (b.isNotEmpty) b.write("\n\n");
         b.write(p);
       }
-      rpSceneProgress.value = "Σ 1/1";
+      rpSceneProgress.value = (done: 1, total: 1, merge: true);
       return _mergeRequest(
         "Event lists of the scene parts, in chronological order:\n\n$b",
         dead,
@@ -466,7 +484,7 @@ Future<String> _requestSceneSummary(
   final events = <String>[];
   for (var i = 0; i < chunks.length; i++) {
     if (dead()) return "";
-    rpSceneProgress.value = "${i + 1}/${chunks.length}";
+    rpSceneProgress.value = (done: i + 1, total: chunks.length, merge: false);
     final input = "Part ${i + 1} of ${chunks.length} of the scene transcript. "
         "Extract events from THIS part only.\n"
         "<transcript>\n${chunks[i]}\n</transcript>";

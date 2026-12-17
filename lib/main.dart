@@ -237,319 +237,68 @@ class _MainAppState extends State<MainApp> {
       desktopLayoutNotRequired(context)
           ? const SizedBox.shrink()
           : (Padding(
-              padding: padding,
-              child: InkWell(
-                enableFeedback: false,
-                customBorder: const RoundedRectangleBorder(
-                  borderRadius: BorderRadius.all(Radius.circular(50)),
-                ),
-                onTap: () async {
-                  // ester egg? gimmick? not sure if it should be kept
-                  return;
-                  // ignore: dead_code
-                  if (sidebarIconSize != 1) return;
-                  setState(() {
-                    sidebarIconSize = 0.8;
-                  });
-                  await Future.delayed(const Duration(milliseconds: 200));
-                  setState(() {
-                    sidebarIconSize = 1.2;
-                  });
-                  await Future.delayed(const Duration(milliseconds: 200));
-                  setState(() {
-                    sidebarIconSize = 1;
-                  });
-                },
-                child: Padding(
-                  padding: const EdgeInsets.only(top: 16, bottom: 16),
-                  child: Row(
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.only(left: 16, right: 12),
-                        child: AnimatedScale(
-                          scale: sidebarIconSize,
-                          duration: const Duration(milliseconds: 400),
-                          child: const ImageIcon(
-                            AssetImage("assets/logo512.png"),
-                          ),
+            padding: padding,
+            child: InkWell(
+              enableFeedback: false,
+              customBorder: const RoundedRectangleBorder(
+                borderRadius: BorderRadius.all(Radius.circular(50)),
+              ),
+              onTap: () async {
+                // ester egg? gimmick? not sure if it should be kept
+                return;
+                // ignore: dead_code
+                if (sidebarIconSize != 1) return;
+                setState(() {
+                  sidebarIconSize = 0.8;
+                });
+                await Future.delayed(const Duration(milliseconds: 200));
+                setState(() {
+                  sidebarIconSize = 1.2;
+                });
+                await Future.delayed(const Duration(milliseconds: 200));
+                setState(() {
+                  sidebarIconSize = 1;
+                });
+              },
+              child: Padding(
+                padding: const EdgeInsets.only(top: 16, bottom: 16),
+                child: Row(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(left: 16, right: 12),
+                      child: AnimatedScale(
+                        scale: sidebarIconSize,
+                        duration: const Duration(milliseconds: 400),
+                        child: const ImageIcon(
+                          AssetImage("assets/logo512.png"),
                         ),
                       ),
-                      Expanded(
-                        child: Text(
-                          AppLocalizations.of(context)!.appTitle,
-                          softWrap: false,
-                          overflow: TextOverflow.fade,
-                          style: const TextStyle(fontWeight: FontWeight.w500),
-                        ),
+                    ),
+                    Expanded(
+                      child: Text(
+                        AppLocalizations.of(context)!.appTitle,
+                        softWrap: false,
+                        overflow: TextOverflow.fade,
+                        style: const TextStyle(fontWeight: FontWeight.w500),
                       ),
-                      const SizedBox(width: 16),
-                    ],
-                  ),
+                    ),
+                    const SizedBox(width: 16),
+                  ],
                 ),
               ),
-            )),
+            ),
+          )),
       (desktopLayoutNotRequired(context) ||
               (!allowMultipleChats && !allowSettings))
           ? const SizedBox.shrink()
           : Divider(
-              color: desktopLayout(context)
-                  ? Theme.of(context).colorScheme.onSurface.withAlpha(20)
-                  : null,
-            ),
+            color:
+                desktopLayout(context)
+                    ? Theme.of(context).colorScheme.onSurface.withAlpha(20)
+                    : null,
+          ),
       (allowMultipleChats)
           ? (Padding(
-              padding: padding,
-              child: InkWell(
-                enableFeedback: false,
-                customBorder: const RoundedRectangleBorder(
-                  borderRadius: BorderRadius.all(Radius.circular(50)),
-                ),
-                onTap: () {
-                  selectionHaptic();
-                  if (!desktopLayout(context)) {
-                    Navigator.of(context).pop();
-                  }
-                  if (!chatAllowed && model != null) return;
-                  chatUuid = null;
-                  messages = [];
-                  clearChatNavKeys();
-                  setState(() {});
-                },
-                child: Padding(
-                  padding: const EdgeInsets.only(top: 16, bottom: 16),
-                  child: Row(
-                    children: [
-                      const Padding(
-                        padding: EdgeInsets.only(left: 16, right: 12),
-                        child: Icon(Icons.add_rounded),
-                      ),
-                      Expanded(
-                        child: Text(
-                          AppLocalizations.of(context)!.optionNewChat,
-                          softWrap: false,
-                          overflow: TextOverflow.fade,
-                          style: const TextStyle(fontWeight: FontWeight.w500),
-                        ),
-                      ),
-                      const SizedBox(width: 16),
-                    ],
-                  ),
-                ),
-              ),
-            ))
-          : const SizedBox.shrink(),
-      (allowSettings)
-          ? (Padding(
-              padding: padding,
-              child: InkWell(
-                enableFeedback: false,
-                customBorder: const RoundedRectangleBorder(
-                  borderRadius: BorderRadius.all(Radius.circular(50)),
-                ),
-                onTap: () {
-                  selectionHaptic();
-                  if (!desktopLayout(context)) {
-                    Navigator.of(context).pop();
-                  }
-                  setState(() {
-                    settingsOpen = true;
-                  });
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const ScreenSettings(),
-                    ),
-                  );
-                },
-                child: Padding(
-                  padding: const EdgeInsets.only(top: 16, bottom: 16),
-                  child: Row(
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.only(left: 16, right: 12),
-                        child: (updateStatus == "ok" &&
-                                updateDetectedOnStart &&
-                                (Version.parse(latestVersion ?? "1.0.0") >
-                                    Version.parse(currentVersion ?? "2.0.0")))
-                            ? const Badge(child: Icon(Icons.dns_rounded))
-                            : const Icon(Icons.dns_rounded),
-                      ),
-                      Expanded(
-                        child: Text(
-                          AppLocalizations.of(context)!.optionSettings,
-                          softWrap: false,
-                          overflow: TextOverflow.fade,
-                          style: const TextStyle(fontWeight: FontWeight.w500),
-                        ),
-                      ),
-                      const SizedBox(width: 16),
-                    ],
-                  ),
-                ),
-              ),
-            ))
-          : const SizedBox.shrink(),
-      (pwa.PWAInstall().installPromptEnabled &&
-              pwa.PWAInstall().launchMode == pwa.LaunchMode.browser)
-          ? (Padding(
-              padding: padding,
-              child: InkWell(
-                enableFeedback: false,
-                customBorder: const RoundedRectangleBorder(
-                  borderRadius: BorderRadius.all(Radius.circular(50)),
-                ),
-                onTap: () {
-                  selectionHaptic();
-                  if (!desktopLayout(context)) {
-                    Navigator.of(context).pop();
-                  }
-                  pwa.PWAInstall().onAppInstalled = () {
-                    WidgetsBinding.instance.addPostFrameCallback((_) {
-                      pwa.setLaunchModePWA();
-                      setMainAppState!(() {});
-                    });
-                  };
-                  pwa.PWAInstall().promptInstall_();
-                  setState(() {});
-                },
-                child: Padding(
-                  padding: const EdgeInsets.only(top: 16, bottom: 16),
-                  child: Row(
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.only(left: 16, right: 12),
-                        child: desktopLayoutNotRequired(context)
-                            ? const Icon(Icons.install_desktop_rounded)
-                            : const Icon(Icons.install_mobile_rounded),
-                      ),
-                      Expanded(
-                        child: Text(
-                          AppLocalizations.of(context)!.optionInstallPwa,
-                          softWrap: false,
-                          overflow: TextOverflow.fade,
-                          style: const TextStyle(fontWeight: FontWeight.w500),
-                        ),
-                      ),
-                      const SizedBox(width: 16),
-                    ],
-                  ),
-                ),
-              ),
-            ))
-          : const SizedBox.shrink(),
-      (desktopLayoutNotRequired(context) &&
-              (!allowMultipleChats && !allowSettings))
-          ? const SizedBox.shrink()
-          : Divider(
-              color: desktopLayout(context)
-                  ? Theme.of(context).colorScheme.onSurface.withAlpha(20)
-                  : null,
-            ),
-      (chatList.isNotEmpty)
-          ? const SizedBox.shrink()
-          : (Padding(
-              padding: padding,
-              child: InkWell(
-                enableFeedback: false,
-                customBorder: const RoundedRectangleBorder(
-                  borderRadius: BorderRadius.all(Radius.circular(50)),
-                ),
-                onTap: () {
-                  selectionHaptic();
-                },
-                child: Padding(
-                  padding: const EdgeInsets.only(top: 16, bottom: 16),
-                  child: Row(
-                    children: [
-                      const Padding(
-                        padding: EdgeInsets.only(left: 16, right: 12),
-                        child: Icon(
-                          Icons.question_mark_rounded,
-                          color: Colors.grey,
-                        ),
-                      ),
-                      Expanded(
-                        child: Text(
-                          AppLocalizations.of(context)!.optionNoChatFound,
-                          softWrap: false,
-                          overflow: TextOverflow.fade,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w500,
-                            color: Colors.grey,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 16),
-                    ],
-                  ),
-                ),
-              ),
-            )),
-      Builder(
-        builder: (context) {
-          String tip = (tipId == 0)
-              ? AppLocalizations.of(context)!.tip0
-              : (tipId == 1)
-                  ? AppLocalizations.of(context)!.tipMessageActions
-                  : (tipId == 2)
-                      ? AppLocalizations.of(context)!.tip2
-                      : (tipId == 3)
-                          ? AppLocalizations.of(context)!.tip3
-                          : AppLocalizations.of(context)!.tip4;
-          return (!(prefs?.getBool("tips") ?? true) ||
-                  chatList.isNotEmpty ||
-                  !allowSettings)
-              ? const SizedBox.shrink()
-              : (Padding(
-                  padding: padding,
-                  child: InkWell(
-                    splashFactory: NoSplash.splashFactory,
-                    highlightColor: Colors.transparent,
-                    enableFeedback: false,
-                    hoverColor: Colors.transparent,
-                    onTap: () {
-                      selectionHaptic();
-                      var tmpTip = tipId;
-                      while (tmpTip == tipId) {
-                        tipId = Random().nextInt(5);
-                      }
-                      setState(() {});
-                    },
-                    child: Padding(
-                      padding: const EdgeInsets.only(top: 16, bottom: 16),
-                      child: Row(
-                        children: [
-                          const Padding(
-                            padding: EdgeInsets.only(left: 16, right: 12),
-                            child: Icon(
-                              Icons.tips_and_updates_rounded,
-                              color: Colors.grey,
-                            ),
-                          ),
-                          Expanded(
-                            child: Text(
-                              AppLocalizations.of(context)!.tipPrefix + tip,
-                              softWrap: true,
-                              maxLines: 3,
-                              overflow: TextOverflow.fade,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w500,
-                                color: Colors.grey,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 16),
-                        ],
-                      ),
-                    ),
-                  ),
-                ));
-        },
-      ),
-    ])
-      ..addAll(
-        chatList.map((chat) {
-          var child = Padding(
             padding: padding,
             child: InkWell(
               enableFeedback: false,
@@ -558,27 +307,283 @@ class _MainAppState extends State<MainApp> {
               ),
               onTap: () {
                 selectionHaptic();
-                if (!desktopLayoutRequired(context)) {
+                if (!desktopLayout(context)) {
                   Navigator.of(context).pop();
                 }
-                if (!chatAllowed) return;
-                if (chatUuid == chat.uuid) return;
-                chatUuid = chat.uuid;
-                loadChat(chat.uuid, setState);
+                if (!chatAllowed && model != null) return;
+                chatUuid = null;
+                messages = [];
+                clearChatNavKeys();
+                setState(() {});
               },
-              onHover: (value) {
+              child: Padding(
+                padding: const EdgeInsets.only(top: 16, bottom: 16),
+                child: Row(
+                  children: [
+                    const Padding(
+                      padding: EdgeInsets.only(left: 16, right: 12),
+                      child: Icon(Icons.add_rounded),
+                    ),
+                    Expanded(
+                      child: Text(
+                        AppLocalizations.of(context)!.optionNewChat,
+                        softWrap: false,
+                        overflow: TextOverflow.fade,
+                        style: const TextStyle(fontWeight: FontWeight.w500),
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                  ],
+                ),
+              ),
+            ),
+          ))
+          : const SizedBox.shrink(),
+      (allowSettings)
+          ? (Padding(
+            padding: padding,
+            child: InkWell(
+              enableFeedback: false,
+              customBorder: const RoundedRectangleBorder(
+                borderRadius: BorderRadius.all(Radius.circular(50)),
+              ),
+              onTap: () {
+                selectionHaptic();
+                if (!desktopLayout(context)) {
+                  Navigator.of(context).pop();
+                }
                 setState(() {
-                  if (value) {
-                    hoveredChat = chat.uuid;
-                  } else {
-                    hoveredChat = "";
-                  }
+                  settingsOpen = true;
                 });
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const ScreenSettings(),
+                  ),
+                );
               },
-              onLongPress: (desktopFeature() ||
-                      (kIsWeb && desktopLayoutNotRequired(context)))
-                  ? null
-                  : () async {
+              child: Padding(
+                padding: const EdgeInsets.only(top: 16, bottom: 16),
+                child: Row(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(left: 16, right: 12),
+                      child:
+                          (updateStatus == "ok" &&
+                                  updateDetectedOnStart &&
+                                  (Version.parse(latestVersion ?? "1.0.0") >
+                                      Version.parse(currentVersion ?? "2.0.0")))
+                              ? const Badge(child: Icon(Icons.dns_rounded))
+                              : const Icon(Icons.dns_rounded),
+                    ),
+                    Expanded(
+                      child: Text(
+                        AppLocalizations.of(context)!.optionSettings,
+                        softWrap: false,
+                        overflow: TextOverflow.fade,
+                        style: const TextStyle(fontWeight: FontWeight.w500),
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                  ],
+                ),
+              ),
+            ),
+          ))
+          : const SizedBox.shrink(),
+      (pwa.PWAInstall().installPromptEnabled &&
+              pwa.PWAInstall().launchMode == pwa.LaunchMode.browser)
+          ? (Padding(
+            padding: padding,
+            child: InkWell(
+              enableFeedback: false,
+              customBorder: const RoundedRectangleBorder(
+                borderRadius: BorderRadius.all(Radius.circular(50)),
+              ),
+              onTap: () {
+                selectionHaptic();
+                if (!desktopLayout(context)) {
+                  Navigator.of(context).pop();
+                }
+                pwa.PWAInstall().onAppInstalled = () {
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    pwa.setLaunchModePWA();
+                    setMainAppState!(() {});
+                  });
+                };
+                pwa.PWAInstall().promptInstall_();
+                setState(() {});
+              },
+              child: Padding(
+                padding: const EdgeInsets.only(top: 16, bottom: 16),
+                child: Row(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(left: 16, right: 12),
+                      child:
+                          desktopLayoutNotRequired(context)
+                              ? const Icon(Icons.install_desktop_rounded)
+                              : const Icon(Icons.install_mobile_rounded),
+                    ),
+                    Expanded(
+                      child: Text(
+                        AppLocalizations.of(context)!.optionInstallPwa,
+                        softWrap: false,
+                        overflow: TextOverflow.fade,
+                        style: const TextStyle(fontWeight: FontWeight.w500),
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                  ],
+                ),
+              ),
+            ),
+          ))
+          : const SizedBox.shrink(),
+      (desktopLayoutNotRequired(context) &&
+              (!allowMultipleChats && !allowSettings))
+          ? const SizedBox.shrink()
+          : Divider(
+            color:
+                desktopLayout(context)
+                    ? Theme.of(context).colorScheme.onSurface.withAlpha(20)
+                    : null,
+          ),
+      (chatList.isNotEmpty)
+          ? const SizedBox.shrink()
+          : (Padding(
+            padding: padding,
+            child: InkWell(
+              enableFeedback: false,
+              customBorder: const RoundedRectangleBorder(
+                borderRadius: BorderRadius.all(Radius.circular(50)),
+              ),
+              onTap: () {
+                selectionHaptic();
+              },
+              child: Padding(
+                padding: const EdgeInsets.only(top: 16, bottom: 16),
+                child: Row(
+                  children: [
+                    const Padding(
+                      padding: EdgeInsets.only(left: 16, right: 12),
+                      child: Icon(
+                        Icons.question_mark_rounded,
+                        color: Colors.grey,
+                      ),
+                    ),
+                    Expanded(
+                      child: Text(
+                        AppLocalizations.of(context)!.optionNoChatFound,
+                        softWrap: false,
+                        overflow: TextOverflow.fade,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w500,
+                          color: Colors.grey,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                  ],
+                ),
+              ),
+            ),
+          )),
+      Builder(
+        builder: (context) {
+          String tip =
+              (tipId == 0)
+                  ? AppLocalizations.of(context)!.tip0
+                  : (tipId == 1)
+                  ? AppLocalizations.of(context)!.tipMessageActions
+                  : (tipId == 2)
+                  ? AppLocalizations.of(context)!.tip2
+                  : (tipId == 3)
+                  ? AppLocalizations.of(context)!.tip3
+                  : AppLocalizations.of(context)!.tip4;
+          return (!(prefs?.getBool("tips") ?? true) ||
+                  chatList.isNotEmpty ||
+                  !allowSettings)
+              ? const SizedBox.shrink()
+              : (Padding(
+                padding: padding,
+                child: InkWell(
+                  splashFactory: NoSplash.splashFactory,
+                  highlightColor: Colors.transparent,
+                  enableFeedback: false,
+                  hoverColor: Colors.transparent,
+                  onTap: () {
+                    selectionHaptic();
+                    var tmpTip = tipId;
+                    while (tmpTip == tipId) {
+                      tipId = Random().nextInt(5);
+                    }
+                    setState(() {});
+                  },
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 16, bottom: 16),
+                    child: Row(
+                      children: [
+                        const Padding(
+                          padding: EdgeInsets.only(left: 16, right: 12),
+                          child: Icon(
+                            Icons.tips_and_updates_rounded,
+                            color: Colors.grey,
+                          ),
+                        ),
+                        Expanded(
+                          child: Text(
+                            AppLocalizations.of(context)!.tipPrefix + tip,
+                            softWrap: true,
+                            maxLines: 3,
+                            overflow: TextOverflow.fade,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w500,
+                              color: Colors.grey,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 16),
+                      ],
+                    ),
+                  ),
+                ),
+              ));
+        },
+      ),
+    ])..addAll(
+      chatList.map((chat) {
+        var child = Padding(
+          padding: padding,
+          child: InkWell(
+            enableFeedback: false,
+            customBorder: const RoundedRectangleBorder(
+              borderRadius: BorderRadius.all(Radius.circular(50)),
+            ),
+            onTap: () {
+              selectionHaptic();
+              if (!desktopLayoutRequired(context)) {
+                Navigator.of(context).pop();
+              }
+              if (!chatAllowed) return;
+              if (chatUuid == chat.uuid) return;
+              chatUuid = chat.uuid;
+              loadChat(chat.uuid, setState);
+            },
+            onHover: (value) {
+              setState(() {
+                if (value) {
+                  hoveredChat = chat.uuid;
+                } else {
+                  hoveredChat = "";
+                }
+              });
+            },
+            onLongPress:
+                (desktopFeature() ||
+                        (kIsWeb && desktopLayoutNotRequired(context)))
+                    ? null
+                    : () async {
                       selectionHaptic();
                       if (!chatAllowed && chatUuid == chat.uuid) {
                         return;
@@ -595,39 +600,40 @@ class _MainAppState extends State<MainApp> {
                       renameChat(chat.uuid, newTitle);
                       setState(() {});
                     },
-              child: Padding(
-                padding: const EdgeInsets.only(top: 16, bottom: 16),
-                child: Row(
-                  children: [
-                    allowMultipleChats
-                        ? Padding(
-                            padding: const EdgeInsets.only(left: 16, right: 16),
-                            child: Icon(
-                              (chatUuid == chat.uuid)
-                                  ? Icons.location_on_rounded
-                                  : Icons.restore_rounded,
-                            ),
-                          )
-                        : const SizedBox(width: 16),
-                    Expanded(
-                      child: Text(
-                        chat.title,
-                        softWrap: false,
-                        maxLines: 1,
-                        overflow: TextOverflow.fade,
-                        style: const TextStyle(fontWeight: FontWeight.w500),
-                      ),
+            child: Padding(
+              padding: const EdgeInsets.only(top: 16, bottom: 16),
+              child: Row(
+                children: [
+                  allowMultipleChats
+                      ? Padding(
+                        padding: const EdgeInsets.only(left: 16, right: 16),
+                        child: Icon(
+                          (chatUuid == chat.uuid)
+                              ? Icons.location_on_rounded
+                              : Icons.restore_rounded,
+                        ),
+                      )
+                      : const SizedBox(width: 16),
+                  Expanded(
+                    child: Text(
+                      chat.title,
+                      softWrap: false,
+                      maxLines: 1,
+                      overflow: TextOverflow.fade,
+                      style: const TextStyle(fontWeight: FontWeight.w500),
                     ),
-                    AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 100),
-                      child: (((desktopFeature() ||
-                                      (kIsWeb &&
-                                          desktopLayoutNotRequired(
-                                            context,
-                                          ))) &&
-                                  (hoveredChat == chat.uuid)) ||
-                              !allowMultipleChats)
-                          ? Padding(
+                  ),
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 100),
+                    child:
+                        (((desktopFeature() ||
+                                        (kIsWeb &&
+                                            desktopLayoutNotRequired(
+                                              context,
+                                            ))) &&
+                                    (hoveredChat == chat.uuid)) ||
+                                !allowMultipleChats)
+                            ? Padding(
                               padding: const EdgeInsets.only(
                                 left: 16,
                                 right: 16,
@@ -636,20 +642,18 @@ class _MainAppState extends State<MainApp> {
                                 height: 24,
                                 width: 24,
                                 child: IconButton(
-                                  tooltip: allowMultipleChats
-                                      ? allowSettings
-                                          ? AppLocalizations.of(
-                                              context,
-                                            )!
-                                              .tooltipOptions
+                                  tooltip:
+                                      allowMultipleChats
+                                          ? allowSettings
+                                              ? AppLocalizations.of(
+                                                context,
+                                              )!.tooltipOptions
+                                              : AppLocalizations.of(
+                                                context,
+                                              )!.deleteChat
                                           : AppLocalizations.of(
-                                              context,
-                                            )!
-                                              .deleteChat
-                                      : AppLocalizations.of(
-                                          context,
-                                        )!
-                                          .tooltipReset,
+                                            context,
+                                          )!.tooltipReset,
                                   onPressed: () {
                                     if (!chatAllowed && chatUuid == chat.uuid) {
                                       return;
@@ -685,9 +689,10 @@ class _MainAppState extends State<MainApp> {
                                             left: 16,
                                             right: 16,
                                             top: 16,
-                                            bottom: MediaQuery.of(
-                                              context,
-                                            ).padding.bottom,
+                                            bottom:
+                                                MediaQuery.of(
+                                                  context,
+                                                ).padding.bottom,
                                           ),
                                           child: Column(
                                             mainAxisSize: MainAxisSize.min,
@@ -711,8 +716,7 @@ class _MainAppState extends State<MainApp> {
                                                   label: Text(
                                                     AppLocalizations.of(
                                                       context,
-                                                    )!
-                                                        .deleteChat,
+                                                    )!.deleteChat,
                                                   ),
                                                 ),
                                               ),
@@ -726,11 +730,10 @@ class _MainAppState extends State<MainApp> {
                                                         chat.title;
                                                     var newTitle = await prompt(
                                                       context,
-                                                      title: AppLocalizations
-                                                              .of(
-                                                        context,
-                                                      )!
-                                                          .dialogEnterNewTitle,
+                                                      title:
+                                                          AppLocalizations.of(
+                                                            context,
+                                                          )!.dialogEnterNewTitle,
                                                       value: oldTitle,
                                                       uuid: chat.uuid,
                                                     );
@@ -746,8 +749,7 @@ class _MainAppState extends State<MainApp> {
                                                   label: Text(
                                                     AppLocalizations.of(
                                                       context,
-                                                    )!
-                                                        .renameChat,
+                                                    )!.renameChat,
                                                   ),
                                                 ),
                                               ),
@@ -775,49 +777,50 @@ class _MainAppState extends State<MainApp> {
                                 ),
                               ),
                             )
-                          : const SizedBox(width: 16),
-                    ),
-                  ],
-                ),
+                            : const SizedBox(width: 16),
+                  ),
+                ],
               ),
             ),
-          );
-          return (desktopFeature() ||
-                      (kIsWeb && desktopLayoutNotRequired(context))) ||
-                  !allowMultipleChats
-              ? child
-              : Dismissible(
-                  key: Key(chat.uuid),
-                  direction: (chatAllowed)
+          ),
+        );
+        return (desktopFeature() ||
+                    (kIsWeb && desktopLayoutNotRequired(context))) ||
+                !allowMultipleChats
+            ? child
+            : Dismissible(
+              key: Key(chat.uuid),
+              direction:
+                  (chatAllowed)
                       ? DismissDirection.startToEnd
                       : DismissDirection.none,
-                  confirmDismiss: (direction) async {
-                    if (!chatAllowed && chatUuid == chat.uuid) {
-                      return false;
-                    }
-                    return await deleteChatDialog(
-                      context,
-                      setState,
-                      takeAction: false,
-                      uuid: chat.uuid,
-                    );
-                  },
-                  onDismissed: (direction) {
-                    selectionHaptic();
-                    removeChat(chat.uuid);
-                    if (chatUuid == chat.uuid) {
-                      messages = [];
-                      chatUuid = null;
-                      if (!desktopLayoutRequired(context)) {
-                        Navigator.of(context).pop();
-                      }
-                    }
-                    setState(() {});
-                  },
-                  child: child,
+              confirmDismiss: (direction) async {
+                if (!chatAllowed && chatUuid == chat.uuid) {
+                  return false;
+                }
+                return await deleteChatDialog(
+                  context,
+                  setState,
+                  takeAction: false,
+                  uuid: chat.uuid,
                 );
-        }).toList(),
-      );
+              },
+              onDismissed: (direction) {
+                selectionHaptic();
+                removeChat(chat.uuid);
+                if (chatUuid == chat.uuid) {
+                  messages = [];
+                  chatUuid = null;
+                  if (!desktopLayoutRequired(context)) {
+                    Navigator.of(context).pop();
+                  }
+                }
+                setState(() {});
+              },
+              child: child,
+            );
+      }).toList(),
+    );
   }
 
   @override
@@ -897,10 +900,11 @@ class _MainAppState extends State<MainApp> {
       // Разовая миграция: карточки персонажа раньше хранились в отдельных
       // prefs-ключах (chat_card_<uuid>). Переносим их в хранилище чатов,
       // чтобы они экспортировались/импортировались и удалялись вместе с чатом.
-      for (final key in prefs!
-          .getKeys()
-          .where((k) => k.startsWith('chat_card_'))
-          .toList()) {
+      for (final key
+          in prefs!
+              .getKeys()
+              .where((k) => k.startsWith('chat_card_'))
+              .toList()) {
         final uuid = key.substring('chat_card_'.length);
         final card = prefs!.getString(key);
         if (card != null && findChat(uuid) != null) {
@@ -933,25 +937,26 @@ class _MainAppState extends State<MainApp> {
   Widget build(BuildContext context) {
     final bool swipeAnywhere =
         !(prefs?.getBool("fixCodeblockScroll") ?? false) &&
-            !desktopLayout(context);
+        !desktopLayout(context);
     Widget selector = InkWell(
-      onTap: !useModel
-          ? () {
-              if (!chatAllowed && model != null) return;
-              if (llmServers.isEmpty) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      AppLocalizations.of(context)!.noHostSelected,
+      onTap:
+          !useModel
+              ? () {
+                if (!chatAllowed && model != null) return;
+                if (llmServers.isEmpty) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        AppLocalizations.of(context)!.noHostSelected,
+                      ),
+                      showCloseIcon: true,
                     ),
-                    showCloseIcon: true,
-                  ),
-                );
-                return;
+                  );
+                  return;
+                }
+                setModel(context, setState);
               }
-              setModel(context, setState);
-            }
-          : null,
+              : null,
       splashFactory: NoSplash.splashFactory,
       highlightColor: Colors.transparent,
       enableFeedback: false,
@@ -1009,1020 +1014,1122 @@ class _MainAppState extends State<MainApp> {
         appBar: AppBar(
           titleSpacing: 0,
           title: Row(
-            children: desktopFeature()
-                ? desktopLayoutRequired(context)
-                    ? [
-                        SizedBox(
-                          width: 304,
-                          height: 200,
-                          child: MoveWindow(),
-                        ),
-                        SizedBox(
-                          height: 200,
-                          child: AnimatedOpacity(
-                            opacity: menuVisible ? 1.0 : 0.0,
-                            duration: const Duration(milliseconds: 300),
-                            child: VerticalDivider(
-                              width: 2,
-                              color: Theme.of(
-                                context,
-                              ).colorScheme.onSurface.withAlpha(20),
+            children:
+                desktopFeature()
+                    ? desktopLayoutRequired(context)
+                        ? [
+                          SizedBox(
+                            width: 304,
+                            height: 200,
+                            child: MoveWindow(),
+                          ),
+                          SizedBox(
+                            height: 200,
+                            child: AnimatedOpacity(
+                              opacity: menuVisible ? 1.0 : 0.0,
+                              duration: const Duration(milliseconds: 300),
+                              child: VerticalDivider(
+                                width: 2,
+                                color: Theme.of(
+                                  context,
+                                ).colorScheme.onSurface.withAlpha(20),
+                              ),
                             ),
                           ),
-                        ),
-                        AnimatedOpacity(
-                          opacity: desktopTitleVisible ? 1.0 : 0.0,
-                          duration: desktopTitleVisible
-                              ? const Duration(milliseconds: 300)
-                              : const Duration(milliseconds: 0),
-                          child: Padding(
-                            padding: const EdgeInsets.all(16),
-                            child: selector,
-                          ),
-                        ),
-                        Expanded(
-                          child: SizedBox(height: 200, child: MoveWindow()),
-                        ),
-                      ]
-                    : [
-                        SizedBox(width: 90, height: 200, child: MoveWindow()),
-                        Expanded(
-                          child: SizedBox(height: 200, child: MoveWindow()),
-                        ),
-                        selector,
-                        Expanded(
-                          child: SizedBox(height: 200, child: MoveWindow()),
-                        ),
-                      ]
-                : desktopLayoutRequired(context)
-                    ? [
-                        // bottom left tile
-                        const SizedBox(width: 304, height: 200),
-                        SizedBox(
-                          height: 200,
-                          child: AnimatedOpacity(
-                            opacity: menuVisible ? 1.0 : 0.0,
-                            duration: const Duration(milliseconds: 300),
-                            child: VerticalDivider(
-                              width: 2,
-                              color: Theme.of(
-                                context,
-                              ).colorScheme.onSurface.withAlpha(20),
+                          AnimatedOpacity(
+                            opacity: desktopTitleVisible ? 1.0 : 0.0,
+                            duration:
+                                desktopTitleVisible
+                                    ? const Duration(milliseconds: 300)
+                                    : const Duration(milliseconds: 0),
+                            child: Padding(
+                              padding: const EdgeInsets.all(16),
+                              child: selector,
                             ),
                           ),
-                        ),
-                        AnimatedOpacity(
-                          opacity: desktopTitleVisible ? 1.0 : 0.0,
-                          duration: desktopTitleVisible
-                              ? const Duration(milliseconds: 300)
-                              : const Duration(milliseconds: 0),
-                          child: Padding(
-                            padding: const EdgeInsets.all(16),
-                            child: selector,
+                          Expanded(
+                            child: SizedBox(height: 200, child: MoveWindow()),
+                          ),
+                        ]
+                        : [
+                          SizedBox(width: 90, height: 200, child: MoveWindow()),
+                          Expanded(
+                            child: SizedBox(height: 200, child: MoveWindow()),
+                          ),
+                          selector,
+                          Expanded(
+                            child: SizedBox(height: 200, child: MoveWindow()),
+                          ),
+                        ]
+                    : desktopLayoutRequired(context)
+                    ? [
+                      // bottom left tile
+                      const SizedBox(width: 304, height: 200),
+                      SizedBox(
+                        height: 200,
+                        child: AnimatedOpacity(
+                          opacity: menuVisible ? 1.0 : 0.0,
+                          duration: const Duration(milliseconds: 300),
+                          child: VerticalDivider(
+                            width: 2,
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.onSurface.withAlpha(20),
                           ),
                         ),
-                        const Expanded(child: SizedBox(height: 200)),
-                      ]
+                      ),
+                      AnimatedOpacity(
+                        opacity: desktopTitleVisible ? 1.0 : 0.0,
+                        duration:
+                            desktopTitleVisible
+                                ? const Duration(milliseconds: 300)
+                                : const Duration(milliseconds: 0),
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: selector,
+                        ),
+                      ),
+                      const Expanded(child: SizedBox(height: 200)),
+                    ]
                     : [Expanded(child: selector)],
           ),
           actions: desktopControlsActions(context, [
             const SizedBox(width: 4),
             allowMultipleChats
                 ? Builder(
-                    // Builder даёт context ниже Scaffold,
-                    // иначе Scaffold.of() не найдёт его отсюда.
-                    builder: (context) => IconButton(
-                      enableFeedback: false,
-                      tooltip: AppLocalizations.of(context)!.tooltipOptions,
-                      onPressed: () {
-                        selectionHaptic();
-                        Scaffold.of(context).openEndDrawer();
-                      },
-                      icon: const Icon(Icons.tune_rounded),
-                    ),
-                  )
+                  // Builder даёт context ниже Scaffold,
+                  // иначе Scaffold.of() не найдёт его отсюда.
+                  builder:
+                      (context) => IconButton(
+                        enableFeedback: false,
+                        tooltip: AppLocalizations.of(context)!.tooltipOptions,
+                        onPressed: () {
+                          selectionHaptic();
+                          Scaffold.of(context).openEndDrawer();
+                        },
+                        icon: const Icon(Icons.tune_rounded),
+                      ),
+                )
                 : const SizedBox.shrink(),
           ]),
           bottom: PreferredSize(
             preferredSize: const Size.fromHeight(1),
-            child: (!chatAllowed && model != null)
-                ? const LinearProgressIndicator()
-                : desktopLayout(context)
+            child:
+                (!chatAllowed && model != null)
+                    ? const LinearProgressIndicator()
+                    : desktopLayout(context)
                     ? AnimatedOpacity(
-                        opacity: menuVisible ? 1.0 : 0.0,
-                        duration: const Duration(milliseconds: 300),
-                        child: Divider(
-                          height: 2,
-                          color: Theme.of(
-                            context,
-                          ).colorScheme.onSurface.withAlpha(20),
-                        ),
-                      )
+                      opacity: menuVisible ? 1.0 : 0.0,
+                      duration: const Duration(milliseconds: 300),
+                      child: Divider(
+                        height: 2,
+                        color: Theme.of(
+                          context,
+                        ).colorScheme.onSurface.withAlpha(20),
+                      ),
+                    )
                     : const SizedBox.shrink(),
           ),
           automaticallyImplyLeading: !desktopLayoutRequired(context),
         ),
         body: Builder(
-          builder: (scaffoldContext) => GestureDetector(
-            behavior: HitTestBehavior.translucent,
-            onHorizontalDragStart: swipeAnywhere
-                ? (_) {
-                    _drawerSwipeDx = 0;
-                    _drawerSwipeFired = false;
-                  }
-                : null,
-            onHorizontalDragUpdate: swipeAnywhere
-                ? (details) {
-                    if (_drawerSwipeFired) return;
-                    _drawerSwipeDx += details.primaryDelta ?? 0;
-                    if (_drawerSwipeDx > 70) {
-                      _drawerSwipeFired = true;
-                      Scaffold.of(scaffoldContext).openDrawer();
-                    } else if (_drawerSwipeDx < -70) {
-                      _drawerSwipeFired = true;
-                      Scaffold.of(scaffoldContext).openEndDrawer();
-                    }
-                  }
-                : null,
-            child: Row(
-              children: [
-                desktopLayoutRequired(context)
-                    ? SizedBox(
-                        width: 304,
-                        height: double.infinity,
-                        child: VisibilityDetector(
-                          key: const Key("menuVisible"),
-                          onVisibilityChanged: (VisibilityInfo info) {
-                            if (settingsOpen) return;
-                            menuVisible = info.visibleFraction > 0;
-                            try {
-                              setState(() {});
-                            } catch (_) {}
-                          },
-                          child: AnimatedOpacity(
-                            opacity: menuVisible ? 1.0 : 0.0,
-                            duration: const Duration(milliseconds: 300),
-                            child: ListView(
-                              children: sidebar(context, setState),
-                            ),
-                          ),
-                        ),
-                      )
-                    : const SizedBox.shrink(),
-                desktopLayout(context)
-                    ? AnimatedOpacity(
-                        opacity: menuVisible ? 1.0 : 0.0,
-                        duration: const Duration(milliseconds: 300),
-                        child: VerticalDivider(
-                          width: 2,
-                          color: Theme.of(
-                            context,
-                          ).colorScheme.onSurface.withAlpha(20),
-                        ),
-                      )
-                    : const SizedBox.shrink(),
-                Expanded(
-                  child: Center(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      mainAxisSize: MainAxisSize.max,
-                      children: [
-                        Flexible(
-                          child: Container(
-                            constraints: const BoxConstraints(
-                              maxWidth: 1000,
-                            ),
-                            child: ChatNavOverlay(
-                              child: Chat(
-                                messages: messages,
-                                key: chatKey,
-                                bubbleBuilder: (
-                                  child, {
-                                  required message,
-                                  required nextMessageInGroup,
-                                }) {
-                                  final light = Theme.of(context).brightness ==
-                                      Brightness.light;
-                                  final primary = light
-                                      ? themeLight().colorScheme.primary
-                                      : themeDark()
-                                          .colorScheme
-                                          .primary
-                                          .withAlpha(40);
-                                  final secondary = light
-                                      ? const DefaultChatTheme().secondaryColor
-                                      : themeDark()
-                                          .colorScheme
-                                          .primary
-                                          .withAlpha(20);
-                                  final isUser = message.author.id == user.id;
-                                  final rad = const DefaultChatTheme()
-                                      .messageBorderRadius;
-                                  final radius = BorderRadius.only(
-                                    topLeft: Radius.circular(rad),
-                                    topRight: Radius.circular(rad),
-                                    bottomLeft: Radius.circular(
-                                        isUser || nextMessageInGroup ? rad : 0),
-                                    bottomRight: Radius.circular(
-                                        !isUser || nextMessageInGroup
-                                            ? rad
-                                            : 0),
-                                  );
-                                  final bubble = Container(
-                                    decoration: BoxDecoration(
-                                      borderRadius: radius,
-                                      color: (!isUser ||
-                                              message is types.ImageMessage)
-                                          ? secondary
-                                          : primary,
-                                    ),
-                                    child: ClipRRect(
-                                      borderRadius: radius,
-                                      child: child,
-                                    ),
-                                  );
-                                  return navWrap(message,
-                                      withSceneBoundary(message, bubble));
-                                },
-                                textMessageBuilder: (
-                                  p0, {
-                                  required messageWidth,
-                                  required showName,
-                                }) {
-                                  var white = const TextStyle(
-                                    color: Colors.white,
-                                  );
-                                  bool greyed = false;
-                                  String text = p0.text;
-                                  String thinking = messageThinking(p0);
-                                  if (thinking.isEmpty && p0.author != user) {
-                                    // older chats kept the reasoning inline
-                                    final split = splitThinking(text);
-                                    thinking = split.thinking;
-                                    text = split.answer;
-                                  }
-                                  if (p0.author != user) {
-                                    text = stripState(text);
-                                  }
-                                  final bool streaming =
-                                      p0.id == streamingMessageId;
-                                  final bool stillThinking =
-                                      streaming && text.trim().isEmpty;
-                                  if (text.trim() == "" && !stillThinking) {
-                                    text = AppLocalizations.of(
-                                      context,
-                                    )!
-                                        .emptyAiResponse;
-                                    greyed = true;
-                                  }
-                                  final int lastAnswerIdx = messages
-                                      .indexWhere((m) => m.author != user);
-                                  final bool isLastAnswer = p0.author != user &&
-                                      lastAnswerIdx != -1 &&
-                                      messages[lastAnswerIdx].id == p0.id;
-                                  final bool showActions = p0.author != user &&
-                                      !greyed &&
-                                      !streaming;
-                                  final bool reading =
-                                      speakingMessageId == p0.id;
-                                  final Color actionColor = Theme.of(
-                                    context,
-                                  ).colorScheme.onSurface.withAlpha(160);
-                                  return Padding(
-                                    padding: const EdgeInsets.only(
-                                      left: 20,
-                                      right: 23,
-                                      top: 17,
-                                      bottom: 17,
-                                    ),
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        if (thinking.isNotEmpty)
-                                          ThinkingBlock(
-                                            messageId: p0.id,
-                                            thinking: thinking,
-                                            thinkingMs: messageThinkingMs(p0),
-                                            active: stillThinking,
-                                          ),
-                                        if (!stillThinking)
-                                          Theme(
-                                            data: Theme.of(context).copyWith(
-                                              scrollbarTheme:
-                                                  const ScrollbarThemeData(
-                                                thumbColor:
-                                                    WidgetStatePropertyAll(
-                                                  Colors.grey,
-                                                ),
-                                              ),
-                                            ),
-                                            child: MarkdownBody(
-                                              data: text,
-                                              onTapLink: (
-                                                text,
-                                                href,
-                                                title,
-                                              ) async {
-                                                selectionHaptic();
-                                                try {
-                                                  var url = Uri.parse(href!);
-                                                  if (await canLaunchUrl(
-                                                    url,
-                                                  )) {
-                                                    launchUrl(
-                                                      mode: LaunchMode
-                                                          .inAppBrowserView,
-                                                      url,
-                                                    );
-                                                  } else {
-                                                    throw Exception();
-                                                  }
-                                                } catch (_) {
-                                                  // ignore: use_build_context_synchronously
-                                                  ScaffoldMessenger.of(
-                                                    context,
-                                                  ).showSnackBar(
-                                                    SnackBar(
-                                                      content: Text(
-                                                        AppLocalizations.of(
-                                                          // ignore: use_build_context_synchronously
-                                                          context,
-                                                        )!
-                                                            .settingsHostInvalid(
-                                                          "url",
-                                                        ),
-                                                      ),
-                                                      showCloseIcon: true,
-                                                    ),
-                                                  );
-                                                }
-                                              },
-                                              extensionSet: md.ExtensionSet(
-                                                md.ExtensionSet.gitHubFlavored
-                                                    .blockSyntaxes,
-                                                <md.InlineSyntax>[
-                                                  md.EmojiSyntax(),
-                                                  ...md
-                                                      .ExtensionSet
-                                                      .gitHubFlavored
-                                                      .inlineSyntaxes,
-                                                ],
-                                              ),
-                                              imageBuilder: (
-                                                uri,
-                                                title,
-                                                alt,
-                                              ) {
-                                                Widget errorImage = InkWell(
-                                                  onTap: () {
-                                                    selectionHaptic();
-                                                    ScaffoldMessenger.of(
-                                                      context,
-                                                    ).showSnackBar(
-                                                      SnackBar(
-                                                        content: Text(
-                                                          AppLocalizations.of(
-                                                            context,
-                                                          )!
-                                                              .notAValidImage,
-                                                        ),
-                                                        showCloseIcon: true,
-                                                      ),
-                                                    );
-                                                  },
-                                                  child: Container(
-                                                    decoration: BoxDecoration(
-                                                      borderRadius:
-                                                          BorderRadius.circular(
-                                                        8,
-                                                      ),
-                                                      color: Theme.of(
-                                                                context,
-                                                              ).brightness ==
-                                                              Brightness.light
-                                                          ? Colors.white
-                                                          : Colors.black,
-                                                    ),
-                                                    padding:
-                                                        const EdgeInsets.only(
-                                                      left: 100,
-                                                      right: 100,
-                                                      top: 32,
-                                                    ),
-                                                    child: const Image(
-                                                      image: AssetImage(
-                                                        "assets/logo512error.png",
-                                                      ),
-                                                    ),
-                                                  ),
-                                                );
-                                                if (uri.isAbsolute) {
-                                                  return Image.network(
-                                                    uri.toString(),
-                                                    errorBuilder: (
-                                                      context,
-                                                      error,
-                                                      stackTrace,
-                                                    ) {
-                                                      return errorImage;
-                                                    },
-                                                  );
-                                                } else {
-                                                  return errorImage;
-                                                }
-                                              },
-                                              styleSheet: (p0.author == user)
-                                                  ? MarkdownStyleSheet(
-                                                      p: const TextStyle(
-                                                        color: Colors.white,
-                                                        fontSize: 16,
-                                                        fontWeight:
-                                                            FontWeight.w500,
-                                                      ),
-                                                      blockquoteDecoration:
-                                                          BoxDecoration(
-                                                        color: Colors.grey[800],
-                                                        borderRadius:
-                                                            BorderRadius
-                                                                .circular(
-                                                          8,
-                                                        ),
-                                                      ),
-                                                      code: const TextStyle(
-                                                        color: Colors.black,
-                                                        backgroundColor:
-                                                            Colors.white,
-                                                      ),
-                                                      codeblockDecoration:
-                                                          BoxDecoration(
-                                                        color: Colors.white,
-                                                        borderRadius:
-                                                            BorderRadius
-                                                                .circular(
-                                                          8,
-                                                        ),
-                                                      ),
-                                                      h1: white,
-                                                      h2: white,
-                                                      h3: white,
-                                                      h4: white,
-                                                      h5: white,
-                                                      h6: white,
-                                                      listBullet: white,
-                                                      horizontalRuleDecoration:
-                                                          BoxDecoration(
-                                                        border: Border(
-                                                          top: BorderSide(
-                                                            color: Colors
-                                                                .grey[800]!,
-                                                            width: 1,
-                                                          ),
-                                                        ),
-                                                      ),
-                                                      tableBorder:
-                                                          TableBorder.all(
-                                                        color: Colors.white,
-                                                      ),
-                                                      tableBody: white,
-                                                    )
-                                                  : (Theme.of(
-                                                            context,
-                                                          ).brightness ==
-                                                          Brightness.light)
-                                                      ? MarkdownStyleSheet(
-                                                          p: TextStyle(
-                                                            color: greyed
-                                                                ? Colors.grey
-                                                                : Colors.black,
-                                                            fontSize: 16,
-                                                            fontWeight:
-                                                                FontWeight.w500,
-                                                          ),
-                                                          blockquoteDecoration:
-                                                              BoxDecoration(
-                                                            color: Colors
-                                                                .grey[200],
-                                                            borderRadius:
-                                                                BorderRadius
-                                                                    .circular(
-                                                              8,
-                                                            ),
-                                                          ),
-                                                          code: const TextStyle(
-                                                            color: Colors.white,
-                                                            backgroundColor:
-                                                                Colors.black,
-                                                          ),
-                                                          codeblockDecoration:
-                                                              BoxDecoration(
-                                                            color: Colors.black,
-                                                            borderRadius:
-                                                                BorderRadius
-                                                                    .circular(
-                                                              8,
-                                                            ),
-                                                          ),
-                                                          horizontalRuleDecoration:
-                                                              BoxDecoration(
-                                                            border: Border(
-                                                              top: BorderSide(
-                                                                color: Colors
-                                                                    .grey[200]!,
-                                                                width: 1,
-                                                              ),
-                                                            ),
-                                                          ),
-                                                        )
-                                                      : MarkdownStyleSheet(
-                                                          p: const TextStyle(
-                                                            color: Colors.white,
-                                                            fontSize: 16,
-                                                            fontWeight:
-                                                                FontWeight.w500,
-                                                          ),
-                                                          blockquoteDecoration:
-                                                              BoxDecoration(
-                                                            color: Colors
-                                                                .grey[800]!,
-                                                            borderRadius:
-                                                                BorderRadius
-                                                                    .circular(
-                                                              8,
-                                                            ),
-                                                          ),
-                                                          code: const TextStyle(
-                                                            color: Colors.black,
-                                                            backgroundColor:
-                                                                Colors.white,
-                                                          ),
-                                                          codeblockDecoration:
-                                                              BoxDecoration(
-                                                            color: Colors.white,
-                                                            borderRadius:
-                                                                BorderRadius
-                                                                    .circular(
-                                                              8,
-                                                            ),
-                                                          ),
-                                                          horizontalRuleDecoration:
-                                                              BoxDecoration(
-                                                            border: Border(
-                                                              top: BorderSide(
-                                                                color: Colors
-                                                                    .grey[200]!,
-                                                                width: 1,
-                                                              ),
-                                                            ),
-                                                          ),
-                                                        ),
-                                            ),
-                                          ),
-                                        if (showActions)
-                                          Padding(
-                                            padding: const EdgeInsets.only(
-                                              top: 6,
-                                            ),
-                                            child: Row(
-                                              mainAxisSize: MainAxisSize.min,
-                                              children: [
-                                                IconButton(
-                                                  visualDensity:
-                                                      VisualDensity.compact,
-                                                  iconSize: 20,
-                                                  color: reading
-                                                      ? Theme.of(context)
-                                                          .colorScheme
-                                                          .primary
-                                                      : actionColor,
-                                                  tooltip: reading
-                                                      ? AppLocalizations.of(
-                                                          context,
-                                                        )!
-                                                          .readAloudStop
-                                                      : AppLocalizations.of(
-                                                          context,
-                                                        )!
-                                                          .readAloud,
-                                                  onPressed: () {
-                                                    selectionHaptic();
-                                                    toggleReadAloud(
-                                                      p0.id,
-                                                      text,
-                                                    );
-                                                  },
-                                                  icon: Icon(
-                                                    reading
-                                                        ? Icons
-                                                            .stop_circle_rounded
-                                                        : Icons
-                                                            .volume_up_rounded,
-                                                  ),
-                                                ),
-                                                IconButton(
-                                                  visualDensity:
-                                                      VisualDensity.compact,
-                                                  iconSize: 20,
-                                                  color: actionColor,
-                                                  tooltip: AppLocalizations.of(
-                                                    context,
-                                                  )!
-                                                      .copyMessage,
-                                                  onPressed: () {
-                                                    selectionHaptic();
-                                                    Clipboard.setData(
-                                                      ClipboardData(
-                                                        text: text,
-                                                      ),
-                                                    );
-                                                    ScaffoldMessenger.of(
-                                                      context,
-                                                    ).showSnackBar(
-                                                      SnackBar(
-                                                        content: Text(
-                                                          AppLocalizations.of(
-                                                            context,
-                                                          )!
-                                                              .copiedToClipboard,
-                                                        ),
-                                                        showCloseIcon: true,
-                                                      ),
-                                                    );
-                                                  },
-                                                  icon: const Icon(
-                                                    Icons.copy_rounded,
-                                                  ),
-                                                ),
-                                                if (isLastAnswer &&
-                                                    messages.isNotEmpty &&
-                                                    messages.first.id == p0.id)
-                                                  IconButton(
-                                                    visualDensity:
-                                                        VisualDensity.compact,
-                                                    iconSize: 20,
-                                                    color: actionColor,
-                                                    tooltip:
-                                                        AppLocalizations.of(
-                                                      context,
-                                                    )!
-                                                            .rpRegenerate,
-                                                    onPressed: () {
-                                                      selectionHaptic();
-                                                      regenerateLast(
-                                                        context,
-                                                        setState,
-                                                      );
-                                                    },
-                                                    icon: const Icon(
-                                                      Icons.refresh_rounded,
-                                                    ),
-                                                  ),
-                                                if (messageUsage(p0) != null)
-                                                  IconButton(
-                                                    visualDensity:
-                                                        VisualDensity.compact,
-                                                    iconSize: 20,
-                                                    color: actionColor,
-                                                    tooltip:
-                                                        AppLocalizations.of(
-                                                      context,
-                                                    )!
-                                                            .statsTitle,
-                                                    onPressed: () {
-                                                      selectionHaptic();
-                                                      showMessageStats(
-                                                        context,
-                                                        p0,
-                                                      );
-                                                    },
-                                                    icon: const Icon(
-                                                      Icons
-                                                          .info_outline_rounded,
-                                                    ),
-                                                  ),
-                                              ],
-                                            ),
-                                          ),
-                                      ],
-                                    ),
-                                  );
-                                },
-                                imageMessageBuilder: (
-                                  p0, {
-                                  required messageWidth,
-                                }) {
-                                  return ChatImage(
-                                    message: p0,
-                                    width:
-                                        desktopLayout(context) ? 360.0 : 160.0,
-                                  );
-                                },
-                                disableImageGallery: true,
-                                emptyState: Center(
-                                  child: VisibilityDetector(
-                                    key: const Key("logoVisible"),
-                                    onVisibilityChanged: (
-                                      VisibilityInfo info,
-                                    ) {
-                                      if (settingsOpen) return;
-                                      logoVisible = info.visibleFraction > 0;
-                                      try {
-                                        setState(() {});
-                                      } catch (_) {}
-                                    },
-                                    child: AnimatedOpacity(
-                                      opacity: logoVisible ? 1.0 : 0.0,
-                                      duration: const Duration(
-                                        milliseconds: 500,
-                                      ),
-                                      child: const ImageIcon(
-                                        AssetImage("assets/logo512.png"),
-                                        size: 44,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                onSendPressed: (p0) {
-                                  send(p0.text, context, setState);
-                                },
-                                customBottomWidget: ChatComposer(
-                                  generating: !chatAllowed && model != null,
-                                  imagesSupported: multimodal ||
-                                      !(modelServer?.isOllama ?? true),
-                                  thinkingSupported: modelCanThink(),
-                                  onVoiceMode:
-                                      (prefs?.getBool("voiceModeEnabled") ??
-                                                  false) &&
-                                              model != null
-                                          ? () {
-                                              setGlobalState = setState;
-                                              settingsOpen = true;
-                                              logoVisible = false;
-                                              Navigator.of(context).push(
-                                                MaterialPageRoute(
-                                                  builder: (context) =>
-                                                      const ScreenVoice(),
-                                                ),
-                                              );
-                                            }
-                                          : null,
-                                  onSend: (text) {
-                                    stopReadAloud();
-                                    final attachments = [
-                                      ...pendingAttachments,
-                                    ];
-                                    send(
-                                      text,
-                                      context,
-                                      setState,
-                                      attachments: attachments,
-                                    );
-                                  },
-                                ),
-                                onMessageTap: (context, p1) {
-                                  if (p1 is types.ImageMessage) {
-                                    selectionHaptic();
-                                    openImageViewer(context, p1);
-                                  } else if (p1 is types.FileMessage) {
-                                    selectionHaptic();
-                                    openFileMessage(context, p1);
-                                  }
-                                },
-                                onMessageLongPress: (context, p1) {
-                                  selectionHaptic();
-                                  showMessageActions(context, p1, setState);
-                                },
-                                l10n: ChatL10nEn(
-                                  inputPlaceholder: AppLocalizations.of(
-                                    context,
-                                  )!
-                                      .messageInputPlaceholder,
-                                  attachmentButtonAccessibilityLabel:
-                                      AppLocalizations.of(
-                                    context,
-                                  )!
-                                          .tooltipAttachment,
-                                  sendButtonAccessibilityLabel:
-                                      AppLocalizations.of(
-                                    context,
-                                  )!
-                                          .tooltipSend,
-                                ),
-                                inputOptions: InputOptions(
-                                  keyboardType: TextInputType.multiline,
-                                  onTextChanged: (p0) {
-                                    setState(() {
-                                      sendable = p0.trim().isNotEmpty;
-                                    });
-                                  },
-                                  sendButtonVisibilityMode: desktopFeature()
-                                      ? SendButtonVisibilityMode.always
-                                      : (sendable)
-                                          ? SendButtonVisibilityMode.always
-                                          : SendButtonVisibilityMode.hidden,
-                                ),
-                                user: user,
-                                hideBackgroundOnEmojiMessages: false,
-                                theme: (Theme.of(context).brightness ==
-                                        Brightness.light)
-                                    ? DefaultChatTheme(
-                                        backgroundColor:
-                                            themeLight().colorScheme.surface,
-                                        primaryColor:
-                                            themeLight().colorScheme.primary,
-                                        attachmentButtonIcon: !multimodal
-                                            ? (prefs?.getBool(
-                                                      "voiceModeEnabled",
-                                                    ) ??
-                                                    false)
-                                                ? Icon(
-                                                    Icons.headphones_rounded,
-                                                    color: Theme.of(
-                                                      context,
-                                                    ).iconTheme.color,
-                                                  )
-                                                : null
-                                            : Icon(
-                                                Icons.add_a_photo_rounded,
-                                                color: Theme.of(
-                                                  context,
-                                                ).iconTheme.color,
-                                              ),
-                                        sendButtonIcon: SizedBox(
-                                          height: 24,
-                                          child: CircleAvatar(
-                                            backgroundColor: Theme.of(
-                                              context,
-                                            ).iconTheme.color,
-                                            radius: 12,
-                                            child: Icon(
-                                              Icons.arrow_upward_rounded,
-                                              color: (prefs?.getBool(
-                                                        "useDeviceTheme",
-                                                      ) ??
-                                                      false)
-                                                  ? Theme.of(
-                                                      context,
-                                                    ).colorScheme.surface
-                                                  : null,
-                                            ),
-                                          ),
-                                        ),
-                                        sendButtonMargin: EdgeInsets.zero,
-                                        attachmentButtonMargin: EdgeInsets.zero,
-                                        inputBackgroundColor: themeLight()
-                                            .colorScheme
-                                            .onSurface
-                                            .withAlpha(10),
-                                        inputTextColor:
-                                            themeLight().colorScheme.onSurface,
-                                        inputBorderRadius:
-                                            BorderRadius.circular(32),
-                                        inputPadding: const EdgeInsets.all(
-                                          16,
-                                        ),
-                                        inputMargin: EdgeInsets.only(
-                                          left: !desktopFeature(web: true)
-                                              ? 8
-                                              : 6,
-                                          right: !desktopFeature(web: true)
-                                              ? 8
-                                              : 6,
-                                          bottom: (MediaQuery.of(context)
-                                                          .viewInsets
-                                                          .bottom ==
-                                                      0.0 &&
-                                                  !desktopFeature(
-                                                    web: true,
-                                                  ))
-                                              ? 0
-                                              : 8,
-                                        ),
-                                        messageMaxWidth: (MediaQuery.of(
-                                                  context,
-                                                ).size.width >=
-                                                1000)
-                                            ? (MediaQuery.of(
-                                                      context,
-                                                    ).size.width >=
-                                                    1600)
-                                                ? (MediaQuery.of(
-                                                          context,
-                                                        ).size.width >=
-                                                        2200)
-                                                    ? 1900
-                                                    : 1300
-                                                : 700
-                                            : 440,
-                                      )
-                                    : DarkChatTheme(
-                                        backgroundColor:
-                                            themeDark().colorScheme.surface,
-                                        primaryColor: themeDark()
-                                            .colorScheme
-                                            .primary
-                                            .withAlpha(40),
-                                        secondaryColor: themeDark()
-                                            .colorScheme
-                                            .primary
-                                            .withAlpha(20),
-                                        attachmentButtonIcon: !multimodal
-                                            ? (prefs?.getBool(
-                                                      "voiceModeEnabled",
-                                                    ) ??
-                                                    false)
-                                                ? Icon(
-                                                    Icons.headphones_rounded,
-                                                    color: Theme.of(
-                                                      context,
-                                                    ).iconTheme.color,
-                                                  )
-                                                : null
-                                            : Icon(
-                                                Icons.add_a_photo_rounded,
-                                                color: Theme.of(
-                                                  context,
-                                                ).iconTheme.color,
-                                              ),
-                                        sendButtonIcon: SizedBox(
-                                          height: 24,
-                                          child: CircleAvatar(
-                                            backgroundColor: Theme.of(
-                                              context,
-                                            ).iconTheme.color,
-                                            radius: 12,
-                                            child: Icon(
-                                              Icons.arrow_upward_rounded,
-                                              color: (prefs?.getBool(
-                                                        "useDeviceTheme",
-                                                      ) ??
-                                                      false)
-                                                  ? Theme.of(
-                                                      context,
-                                                    ).colorScheme.surface
-                                                  : null,
-                                            ),
-                                          ),
-                                        ),
-                                        sendButtonMargin: EdgeInsets.zero,
-                                        attachmentButtonMargin: EdgeInsets.zero,
-                                        inputBackgroundColor: themeDark()
-                                            .colorScheme
-                                            .onSurface
-                                            .withAlpha(40),
-                                        inputTextColor:
-                                            themeDark().colorScheme.onSurface,
-                                        inputBorderRadius:
-                                            BorderRadius.circular(32),
-                                        inputPadding: const EdgeInsets.all(
-                                          16,
-                                        ),
-                                        inputMargin: EdgeInsets.only(
-                                          left: !desktopFeature(web: true)
-                                              ? 8
-                                              : 6,
-                                          right: !desktopFeature(web: true)
-                                              ? 8
-                                              : 6,
-                                          bottom: (MediaQuery.of(context)
-                                                          .viewInsets
-                                                          .bottom ==
-                                                      0.0 &&
-                                                  !desktopFeature(
-                                                    web: true,
-                                                  ))
-                                              ? 0
-                                              : 8,
-                                        ),
-                                        messageMaxWidth: (MediaQuery.of(
-                                                  context,
-                                                ).size.width >=
-                                                1000)
-                                            ? (MediaQuery.of(
-                                                      context,
-                                                    ).size.width >=
-                                                    1600)
-                                                ? (MediaQuery.of(
-                                                          context,
-                                                        ).size.width >=
-                                                        2200)
-                                                    ? 1900
-                                                    : 1300
-                                                : 700
-                                            : 440,
-                                      ),
+          builder:
+              (scaffoldContext) => GestureDetector(
+                behavior: HitTestBehavior.translucent,
+                onHorizontalDragStart:
+                    swipeAnywhere
+                        ? (_) {
+                          _drawerSwipeDx = 0;
+                          _drawerSwipeFired = false;
+                        }
+                        : null,
+                onHorizontalDragUpdate:
+                    swipeAnywhere
+                        ? (details) {
+                          if (_drawerSwipeFired) return;
+                          _drawerSwipeDx += details.primaryDelta ?? 0;
+                          if (_drawerSwipeDx > 70) {
+                            _drawerSwipeFired = true;
+                            Scaffold.of(scaffoldContext).openDrawer();
+                          } else if (_drawerSwipeDx < -70) {
+                            _drawerSwipeFired = true;
+                            Scaffold.of(scaffoldContext).openEndDrawer();
+                          }
+                        }
+                        : null,
+                child: Row(
+                  children: [
+                    desktopLayoutRequired(context)
+                        ? SizedBox(
+                          width: 304,
+                          height: double.infinity,
+                          child: VisibilityDetector(
+                            key: const Key("menuVisible"),
+                            onVisibilityChanged: (VisibilityInfo info) {
+                              if (settingsOpen) return;
+                              menuVisible = info.visibleFraction > 0;
+                              try {
+                                setState(() {});
+                              } catch (_) {}
+                            },
+                            child: AnimatedOpacity(
+                              opacity: menuVisible ? 1.0 : 0.0,
+                              duration: const Duration(milliseconds: 300),
+                              child: ListView(
+                                children: sidebar(context, setState),
                               ),
                             ),
                           ),
+                        )
+                        : const SizedBox.shrink(),
+                    desktopLayout(context)
+                        ? AnimatedOpacity(
+                          opacity: menuVisible ? 1.0 : 0.0,
+                          duration: const Duration(milliseconds: 300),
+                          child: VerticalDivider(
+                            width: 2,
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.onSurface.withAlpha(20),
+                          ),
+                        )
+                        : const SizedBox.shrink(),
+                    Expanded(
+                      child: Center(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          mainAxisSize: MainAxisSize.max,
+                          children: [
+                            Flexible(
+                              child: Container(
+                                constraints: const BoxConstraints(
+                                  maxWidth: 1000,
+                                ),
+                                child: ChatNavOverlay(
+                                  child: Chat(
+                                    messages: messages,
+                                    key: chatKey,
+                                    bubbleBuilder: (
+                                      child, {
+                                      required message,
+                                      required nextMessageInGroup,
+                                    }) {
+                                      final light =
+                                          Theme.of(context).brightness ==
+                                          Brightness.light;
+                                      final primary =
+                                          light
+                                              ? themeLight().colorScheme.primary
+                                              : themeDark().colorScheme.primary
+                                                  .withAlpha(40);
+                                      final secondary =
+                                          light
+                                              ? const DefaultChatTheme()
+                                                  .secondaryColor
+                                              : themeDark().colorScheme.primary
+                                                  .withAlpha(20);
+                                      final isUser =
+                                          message.author.id == user.id;
+                                      final rad =
+                                          const DefaultChatTheme()
+                                              .messageBorderRadius;
+                                      final radius = BorderRadius.only(
+                                        topLeft: Radius.circular(rad),
+                                        topRight: Radius.circular(rad),
+                                        bottomLeft: Radius.circular(
+                                          isUser || nextMessageInGroup
+                                              ? rad
+                                              : 0,
+                                        ),
+                                        bottomRight: Radius.circular(
+                                          !isUser || nextMessageInGroup
+                                              ? rad
+                                              : 0,
+                                        ),
+                                      );
+                                      final bubble = Container(
+                                        decoration: BoxDecoration(
+                                          borderRadius: radius,
+                                          color:
+                                              (!isUser ||
+                                                      message
+                                                          is types.ImageMessage)
+                                                  ? secondary
+                                                  : primary,
+                                        ),
+                                        child: ClipRRect(
+                                          borderRadius: radius,
+                                          child: child,
+                                        ),
+                                      );
+                                      return navWrap(
+                                        message,
+                                        withSceneBoundary(message, bubble),
+                                      );
+                                    },
+                                    textMessageBuilder: (
+                                      p0, {
+                                      required messageWidth,
+                                      required showName,
+                                    }) {
+                                      var white = const TextStyle(
+                                        color: Colors.white,
+                                      );
+                                      bool greyed = false;
+                                      String text = p0.text;
+                                      String thinking = messageThinking(p0);
+                                      if (thinking.isEmpty &&
+                                          p0.author != user) {
+                                        // older chats kept the reasoning inline
+                                        final split = splitThinking(text);
+                                        thinking = split.thinking;
+                                        text = split.answer;
+                                      }
+                                      if (p0.author != user) {
+                                        text = stripState(text);
+                                      }
+                                      final bool streaming =
+                                          p0.id == streamingMessageId;
+                                      final bool stillThinking =
+                                          streaming && text.trim().isEmpty;
+                                      if (text.trim() == "" && !stillThinking) {
+                                        text =
+                                            AppLocalizations.of(
+                                              context,
+                                            )!.emptyAiResponse;
+                                        greyed = true;
+                                      }
+                                      final int lastAnswerIdx = messages
+                                          .indexWhere((m) => m.author != user);
+                                      final bool isLastAnswer =
+                                          p0.author != user &&
+                                          lastAnswerIdx != -1 &&
+                                          messages[lastAnswerIdx].id == p0.id;
+                                      final bool showActions =
+                                          p0.author != user &&
+                                          !greyed &&
+                                          !streaming;
+                                      final bool reading =
+                                          speakingMessageId == p0.id;
+                                      final Color actionColor = Theme.of(
+                                        context,
+                                      ).colorScheme.onSurface.withAlpha(160);
+                                      return Padding(
+                                        padding: const EdgeInsets.only(
+                                          left: 20,
+                                          right: 23,
+                                          top: 17,
+                                          bottom: 17,
+                                        ),
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            if (thinking.isNotEmpty)
+                                              ThinkingBlock(
+                                                messageId: p0.id,
+                                                thinking: thinking,
+                                                thinkingMs: messageThinkingMs(
+                                                  p0,
+                                                ),
+                                                active: stillThinking,
+                                              ),
+                                            if (!stillThinking)
+                                              Theme(
+                                                data: Theme.of(
+                                                  context,
+                                                ).copyWith(
+                                                  scrollbarTheme:
+                                                      const ScrollbarThemeData(
+                                                        thumbColor:
+                                                            WidgetStatePropertyAll(
+                                                              Colors.grey,
+                                                            ),
+                                                      ),
+                                                ),
+                                                child: MarkdownBody(
+                                                  data: text,
+                                                  selectable: true,
+                                                  onTapLink: (
+                                                    text,
+                                                    href,
+                                                    title,
+                                                  ) async {
+                                                    selectionHaptic();
+                                                    try {
+                                                      var url = Uri.parse(
+                                                        href!,
+                                                      );
+                                                      if (await canLaunchUrl(
+                                                        url,
+                                                      )) {
+                                                        launchUrl(
+                                                          mode:
+                                                              LaunchMode
+                                                                  .inAppBrowserView,
+                                                          url,
+                                                        );
+                                                      } else {
+                                                        throw Exception();
+                                                      }
+                                                    } catch (_) {
+                                                      // ignore: use_build_context_synchronously
+                                                      ScaffoldMessenger.of(
+                                                        context,
+                                                      ).showSnackBar(
+                                                        SnackBar(
+                                                          content: Text(
+                                                            AppLocalizations.of(
+                                                              // ignore: use_build_context_synchronously
+                                                              context,
+                                                            )!.settingsHostInvalid(
+                                                              "url",
+                                                            ),
+                                                          ),
+                                                          showCloseIcon: true,
+                                                        ),
+                                                      );
+                                                    }
+                                                  },
+                                                  extensionSet: md.ExtensionSet(
+                                                    md
+                                                        .ExtensionSet
+                                                        .gitHubFlavored
+                                                        .blockSyntaxes,
+                                                    <md.InlineSyntax>[
+                                                      md.EmojiSyntax(),
+                                                      ...md
+                                                          .ExtensionSet
+                                                          .gitHubFlavored
+                                                          .inlineSyntaxes,
+                                                    ],
+                                                  ),
+                                                  imageBuilder: (
+                                                    uri,
+                                                    title,
+                                                    alt,
+                                                  ) {
+                                                    Widget errorImage = InkWell(
+                                                      onTap: () {
+                                                        selectionHaptic();
+                                                        ScaffoldMessenger.of(
+                                                          context,
+                                                        ).showSnackBar(
+                                                          SnackBar(
+                                                            content: Text(
+                                                              AppLocalizations.of(
+                                                                context,
+                                                              )!.notAValidImage,
+                                                            ),
+                                                            showCloseIcon: true,
+                                                          ),
+                                                        );
+                                                      },
+                                                      child: Container(
+                                                        decoration: BoxDecoration(
+                                                          borderRadius:
+                                                              BorderRadius.circular(
+                                                                8,
+                                                              ),
+                                                          color:
+                                                              Theme.of(
+                                                                        context,
+                                                                      ).brightness ==
+                                                                      Brightness
+                                                                          .light
+                                                                  ? Colors.white
+                                                                  : Colors
+                                                                      .black,
+                                                        ),
+                                                        padding:
+                                                            const EdgeInsets.only(
+                                                              left: 100,
+                                                              right: 100,
+                                                              top: 32,
+                                                            ),
+                                                        child: const Image(
+                                                          image: AssetImage(
+                                                            "assets/logo512error.png",
+                                                          ),
+                                                        ),
+                                                      ),
+                                                    );
+                                                    if (uri.isAbsolute) {
+                                                      return Image.network(
+                                                        uri.toString(),
+                                                        errorBuilder: (
+                                                          context,
+                                                          error,
+                                                          stackTrace,
+                                                        ) {
+                                                          return errorImage;
+                                                        },
+                                                      );
+                                                    } else {
+                                                      return errorImage;
+                                                    }
+                                                  },
+                                                  styleSheet:
+                                                      (p0.author == user)
+                                                          ? MarkdownStyleSheet(
+                                                            p: const TextStyle(
+                                                              color:
+                                                                  Colors.white,
+                                                              fontSize: 16,
+                                                              fontWeight:
+                                                                  FontWeight
+                                                                      .w500,
+                                                            ),
+                                                            blockquoteDecoration:
+                                                                BoxDecoration(
+                                                                  color:
+                                                                      Colors
+                                                                          .grey[800],
+                                                                  borderRadius:
+                                                                      BorderRadius.circular(
+                                                                        8,
+                                                                      ),
+                                                                ),
+                                                            code: const TextStyle(
+                                                              color:
+                                                                  Colors.black,
+                                                              backgroundColor:
+                                                                  Colors.white,
+                                                            ),
+                                                            codeblockDecoration:
+                                                                BoxDecoration(
+                                                                  color:
+                                                                      Colors
+                                                                          .white,
+                                                                  borderRadius:
+                                                                      BorderRadius.circular(
+                                                                        8,
+                                                                      ),
+                                                                ),
+                                                            h1: white,
+                                                            h2: white,
+                                                            h3: white,
+                                                            h4: white,
+                                                            h5: white,
+                                                            h6: white,
+                                                            listBullet: white,
+                                                            horizontalRuleDecoration:
+                                                                BoxDecoration(
+                                                                  border: Border(
+                                                                    top: BorderSide(
+                                                                      color:
+                                                                          Colors
+                                                                              .grey[800]!,
+                                                                      width: 1,
+                                                                    ),
+                                                                  ),
+                                                                ),
+                                                            tableBorder:
+                                                                TableBorder.all(
+                                                                  color:
+                                                                      Colors
+                                                                          .white,
+                                                                ),
+                                                            tableBody: white,
+                                                          )
+                                                          : (Theme.of(
+                                                                context,
+                                                              ).brightness ==
+                                                              Brightness.light)
+                                                          ? MarkdownStyleSheet(
+                                                            p: TextStyle(
+                                                              color:
+                                                                  greyed
+                                                                      ? Colors
+                                                                          .grey
+                                                                      : Colors
+                                                                          .black,
+                                                              fontSize: 16,
+                                                              fontWeight:
+                                                                  FontWeight
+                                                                      .w500,
+                                                            ),
+                                                            blockquoteDecoration:
+                                                                BoxDecoration(
+                                                                  color:
+                                                                      Colors
+                                                                          .grey[200],
+                                                                  borderRadius:
+                                                                      BorderRadius.circular(
+                                                                        8,
+                                                                      ),
+                                                                ),
+                                                            code: const TextStyle(
+                                                              color:
+                                                                  Colors.white,
+                                                              backgroundColor:
+                                                                  Colors.black,
+                                                            ),
+                                                            codeblockDecoration:
+                                                                BoxDecoration(
+                                                                  color:
+                                                                      Colors
+                                                                          .black,
+                                                                  borderRadius:
+                                                                      BorderRadius.circular(
+                                                                        8,
+                                                                      ),
+                                                                ),
+                                                            horizontalRuleDecoration:
+                                                                BoxDecoration(
+                                                                  border: Border(
+                                                                    top: BorderSide(
+                                                                      color:
+                                                                          Colors
+                                                                              .grey[200]!,
+                                                                      width: 1,
+                                                                    ),
+                                                                  ),
+                                                                ),
+                                                          )
+                                                          : MarkdownStyleSheet(
+                                                            p: const TextStyle(
+                                                              color:
+                                                                  Colors.white,
+                                                              fontSize: 16,
+                                                              fontWeight:
+                                                                  FontWeight
+                                                                      .w500,
+                                                            ),
+                                                            blockquoteDecoration:
+                                                                BoxDecoration(
+                                                                  color:
+                                                                      Colors
+                                                                          .grey[800]!,
+                                                                  borderRadius:
+                                                                      BorderRadius.circular(
+                                                                        8,
+                                                                      ),
+                                                                ),
+                                                            code: const TextStyle(
+                                                              color:
+                                                                  Colors.black,
+                                                              backgroundColor:
+                                                                  Colors.white,
+                                                            ),
+                                                            codeblockDecoration:
+                                                                BoxDecoration(
+                                                                  color:
+                                                                      Colors
+                                                                          .white,
+                                                                  borderRadius:
+                                                                      BorderRadius.circular(
+                                                                        8,
+                                                                      ),
+                                                                ),
+                                                            horizontalRuleDecoration:
+                                                                BoxDecoration(
+                                                                  border: Border(
+                                                                    top: BorderSide(
+                                                                      color:
+                                                                          Colors
+                                                                              .grey[200]!,
+                                                                      width: 1,
+                                                                    ),
+                                                                  ),
+                                                                ),
+                                                          ),
+                                                ),
+                                              ),
+                                            if (showActions)
+                                              Padding(
+                                                padding: const EdgeInsets.only(
+                                                  top: 6,
+                                                ),
+                                                child: Row(
+                                                  mainAxisSize:
+                                                      MainAxisSize.min,
+                                                  children: [
+                                                    IconButton(
+                                                      visualDensity:
+                                                          VisualDensity.compact,
+                                                      iconSize: 20,
+                                                      color:
+                                                          reading
+                                                              ? Theme.of(
+                                                                    context,
+                                                                  )
+                                                                  .colorScheme
+                                                                  .primary
+                                                              : actionColor,
+                                                      tooltip:
+                                                          reading
+                                                              ? AppLocalizations.of(
+                                                                context,
+                                                              )!.readAloudStop
+                                                              : AppLocalizations.of(
+                                                                context,
+                                                              )!.readAloud,
+                                                      onPressed: () {
+                                                        selectionHaptic();
+                                                        toggleReadAloud(
+                                                          p0.id,
+                                                          text,
+                                                        );
+                                                      },
+                                                      icon: Icon(
+                                                        reading
+                                                            ? Icons
+                                                                .stop_circle_rounded
+                                                            : Icons
+                                                                .volume_up_rounded,
+                                                      ),
+                                                    ),
+                                                    IconButton(
+                                                      visualDensity:
+                                                          VisualDensity.compact,
+                                                      iconSize: 20,
+                                                      color: actionColor,
+                                                      tooltip:
+                                                          AppLocalizations.of(
+                                                            context,
+                                                          )!.copyMessage,
+                                                      onPressed: () {
+                                                        selectionHaptic();
+                                                        Clipboard.setData(
+                                                          ClipboardData(
+                                                            text: text,
+                                                          ),
+                                                        );
+                                                        ScaffoldMessenger.of(
+                                                          context,
+                                                        ).showSnackBar(
+                                                          SnackBar(
+                                                            content: Text(
+                                                              AppLocalizations.of(
+                                                                context,
+                                                              )!.copiedToClipboard,
+                                                            ),
+                                                            showCloseIcon: true,
+                                                          ),
+                                                        );
+                                                      },
+                                                      icon: const Icon(
+                                                        Icons.copy_rounded,
+                                                      ),
+                                                    ),
+                                                    if (isLastAnswer &&
+                                                        messages.isNotEmpty &&
+                                                        messages.first.id ==
+                                                            p0.id)
+                                                      IconButton(
+                                                        visualDensity:
+                                                            VisualDensity
+                                                                .compact,
+                                                        iconSize: 20,
+                                                        color: actionColor,
+                                                        tooltip:
+                                                            AppLocalizations.of(
+                                                              context,
+                                                            )!.rpRegenerate,
+                                                        onPressed: () {
+                                                          selectionHaptic();
+                                                          regenerateLast(
+                                                            context,
+                                                            setState,
+                                                          );
+                                                        },
+                                                        icon: const Icon(
+                                                          Icons.refresh_rounded,
+                                                        ),
+                                                      ),
+                                                    if (messageUsage(p0) !=
+                                                        null)
+                                                      IconButton(
+                                                        visualDensity:
+                                                            VisualDensity
+                                                                .compact,
+                                                        iconSize: 20,
+                                                        color: actionColor,
+                                                        tooltip:
+                                                            AppLocalizations.of(
+                                                              context,
+                                                            )!.statsTitle,
+                                                        onPressed: () {
+                                                          selectionHaptic();
+                                                          showMessageStats(
+                                                            context,
+                                                            p0,
+                                                          );
+                                                        },
+                                                        icon: const Icon(
+                                                          Icons
+                                                              .info_outline_rounded,
+                                                        ),
+                                                      ),
+                                                  ],
+                                                ),
+                                              ),
+                                          ],
+                                        ),
+                                      );
+                                    },
+                                    imageMessageBuilder: (
+                                      p0, {
+                                      required messageWidth,
+                                    }) {
+                                      return ChatImage(
+                                        message: p0,
+                                        width:
+                                            desktopLayout(context)
+                                                ? 360.0
+                                                : 160.0,
+                                      );
+                                    },
+                                    disableImageGallery: true,
+                                    emptyState: Center(
+                                      child: VisibilityDetector(
+                                        key: const Key("logoVisible"),
+                                        onVisibilityChanged: (
+                                          VisibilityInfo info,
+                                        ) {
+                                          if (settingsOpen) return;
+                                          logoVisible =
+                                              info.visibleFraction > 0;
+                                          try {
+                                            setState(() {});
+                                          } catch (_) {}
+                                        },
+                                        child: AnimatedOpacity(
+                                          opacity: logoVisible ? 1.0 : 0.0,
+                                          duration: const Duration(
+                                            milliseconds: 500,
+                                          ),
+                                          child: const ImageIcon(
+                                            AssetImage("assets/logo512.png"),
+                                            size: 44,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    onSendPressed: (p0) {
+                                      send(p0.text, context, setState);
+                                    },
+                                    customBottomWidget: ChatComposer(
+                                      generating: !chatAllowed && model != null,
+                                      imagesSupported:
+                                          multimodal ||
+                                          !(modelServer?.isOllama ?? true),
+                                      thinkingSupported: modelCanThink(),
+                                      onVoiceMode:
+                                          (prefs?.getBool("voiceModeEnabled") ??
+                                                      false) &&
+                                                  model != null
+                                              ? () {
+                                                setGlobalState = setState;
+                                                settingsOpen = true;
+                                                logoVisible = false;
+                                                Navigator.of(context).push(
+                                                  MaterialPageRoute(
+                                                    builder:
+                                                        (context) =>
+                                                            const ScreenVoice(),
+                                                  ),
+                                                );
+                                              }
+                                              : null,
+                                      onSend: (text) {
+                                        stopReadAloud();
+                                        final attachments = [
+                                          ...pendingAttachments,
+                                        ];
+                                        send(
+                                          text,
+                                          context,
+                                          setState,
+                                          attachments: attachments,
+                                        );
+                                      },
+                                    ),
+                                    onMessageTap: (context, p1) {
+                                      if (p1 is types.ImageMessage) {
+                                        selectionHaptic();
+                                        openImageViewer(context, p1);
+                                      } else if (p1 is types.FileMessage) {
+                                        selectionHaptic();
+                                        openFileMessage(context, p1);
+                                      }
+                                    },
+                                    onMessageLongPress: (context, p1) {
+                                      selectionHaptic();
+                                      showMessageActions(context, p1, setState);
+                                    },
+                                    l10n: ChatL10nEn(
+                                      inputPlaceholder:
+                                          AppLocalizations.of(
+                                            context,
+                                          )!.messageInputPlaceholder,
+                                      attachmentButtonAccessibilityLabel:
+                                          AppLocalizations.of(
+                                            context,
+                                          )!.tooltipAttachment,
+                                      sendButtonAccessibilityLabel:
+                                          AppLocalizations.of(
+                                            context,
+                                          )!.tooltipSend,
+                                    ),
+                                    inputOptions: InputOptions(
+                                      keyboardType: TextInputType.multiline,
+                                      onTextChanged: (p0) {
+                                        setState(() {
+                                          sendable = p0.trim().isNotEmpty;
+                                        });
+                                      },
+                                      sendButtonVisibilityMode:
+                                          desktopFeature()
+                                              ? SendButtonVisibilityMode.always
+                                              : (sendable)
+                                              ? SendButtonVisibilityMode.always
+                                              : SendButtonVisibilityMode.hidden,
+                                    ),
+                                    user: user,
+                                    hideBackgroundOnEmojiMessages: false,
+                                    theme:
+                                        (Theme.of(context).brightness ==
+                                                Brightness.light)
+                                            ? DefaultChatTheme(
+                                              backgroundColor:
+                                                  themeLight()
+                                                      .colorScheme
+                                                      .surface,
+                                              primaryColor:
+                                                  themeLight()
+                                                      .colorScheme
+                                                      .primary,
+                                              attachmentButtonIcon:
+                                                  !multimodal
+                                                      ? (prefs?.getBool(
+                                                                "voiceModeEnabled",
+                                                              ) ??
+                                                              false)
+                                                          ? Icon(
+                                                            Icons
+                                                                .headphones_rounded,
+                                                            color:
+                                                                Theme.of(
+                                                                      context,
+                                                                    )
+                                                                    .iconTheme
+                                                                    .color,
+                                                          )
+                                                          : null
+                                                      : Icon(
+                                                        Icons
+                                                            .add_a_photo_rounded,
+                                                        color:
+                                                            Theme.of(
+                                                              context,
+                                                            ).iconTheme.color,
+                                                      ),
+                                              sendButtonIcon: SizedBox(
+                                                height: 24,
+                                                child: CircleAvatar(
+                                                  backgroundColor:
+                                                      Theme.of(
+                                                        context,
+                                                      ).iconTheme.color,
+                                                  radius: 12,
+                                                  child: Icon(
+                                                    Icons.arrow_upward_rounded,
+                                                    color:
+                                                        (prefs?.getBool(
+                                                                  "useDeviceTheme",
+                                                                ) ??
+                                                                false)
+                                                            ? Theme.of(context)
+                                                                .colorScheme
+                                                                .surface
+                                                            : null,
+                                                  ),
+                                                ),
+                                              ),
+                                              sendButtonMargin: EdgeInsets.zero,
+                                              attachmentButtonMargin:
+                                                  EdgeInsets.zero,
+                                              inputBackgroundColor: themeLight()
+                                                  .colorScheme
+                                                  .onSurface
+                                                  .withAlpha(10),
+                                              inputTextColor:
+                                                  themeLight()
+                                                      .colorScheme
+                                                      .onSurface,
+                                              inputBorderRadius:
+                                                  BorderRadius.circular(32),
+                                              inputPadding:
+                                                  const EdgeInsets.all(16),
+                                              inputMargin: EdgeInsets.only(
+                                                left:
+                                                    !desktopFeature(web: true)
+                                                        ? 8
+                                                        : 6,
+                                                right:
+                                                    !desktopFeature(web: true)
+                                                        ? 8
+                                                        : 6,
+                                                bottom:
+                                                    (MediaQuery.of(context)
+                                                                    .viewInsets
+                                                                    .bottom ==
+                                                                0.0 &&
+                                                            !desktopFeature(
+                                                              web: true,
+                                                            ))
+                                                        ? 0
+                                                        : 8,
+                                              ),
+                                              messageMaxWidth:
+                                                  (MediaQuery.of(
+                                                            context,
+                                                          ).size.width >=
+                                                          1000)
+                                                      ? (MediaQuery.of(
+                                                                context,
+                                                              ).size.width >=
+                                                              1600)
+                                                          ? (MediaQuery.of(
+                                                                        context,
+                                                                      )
+                                                                      .size
+                                                                      .width >=
+                                                                  2200)
+                                                              ? 1900
+                                                              : 1300
+                                                          : 700
+                                                      : 440,
+                                            )
+                                            : DarkChatTheme(
+                                              backgroundColor:
+                                                  themeDark()
+                                                      .colorScheme
+                                                      .surface,
+                                              primaryColor: themeDark()
+                                                  .colorScheme
+                                                  .primary
+                                                  .withAlpha(40),
+                                              secondaryColor: themeDark()
+                                                  .colorScheme
+                                                  .primary
+                                                  .withAlpha(20),
+                                              attachmentButtonIcon:
+                                                  !multimodal
+                                                      ? (prefs?.getBool(
+                                                                "voiceModeEnabled",
+                                                              ) ??
+                                                              false)
+                                                          ? Icon(
+                                                            Icons
+                                                                .headphones_rounded,
+                                                            color:
+                                                                Theme.of(
+                                                                      context,
+                                                                    )
+                                                                    .iconTheme
+                                                                    .color,
+                                                          )
+                                                          : null
+                                                      : Icon(
+                                                        Icons
+                                                            .add_a_photo_rounded,
+                                                        color:
+                                                            Theme.of(
+                                                              context,
+                                                            ).iconTheme.color,
+                                                      ),
+                                              sendButtonIcon: SizedBox(
+                                                height: 24,
+                                                child: CircleAvatar(
+                                                  backgroundColor:
+                                                      Theme.of(
+                                                        context,
+                                                      ).iconTheme.color,
+                                                  radius: 12,
+                                                  child: Icon(
+                                                    Icons.arrow_upward_rounded,
+                                                    color:
+                                                        (prefs?.getBool(
+                                                                  "useDeviceTheme",
+                                                                ) ??
+                                                                false)
+                                                            ? Theme.of(context)
+                                                                .colorScheme
+                                                                .surface
+                                                            : null,
+                                                  ),
+                                                ),
+                                              ),
+                                              sendButtonMargin: EdgeInsets.zero,
+                                              attachmentButtonMargin:
+                                                  EdgeInsets.zero,
+                                              inputBackgroundColor: themeDark()
+                                                  .colorScheme
+                                                  .onSurface
+                                                  .withAlpha(40),
+                                              inputTextColor:
+                                                  themeDark()
+                                                      .colorScheme
+                                                      .onSurface,
+                                              inputBorderRadius:
+                                                  BorderRadius.circular(32),
+                                              inputPadding:
+                                                  const EdgeInsets.all(16),
+                                              inputMargin: EdgeInsets.only(
+                                                left:
+                                                    !desktopFeature(web: true)
+                                                        ? 8
+                                                        : 6,
+                                                right:
+                                                    !desktopFeature(web: true)
+                                                        ? 8
+                                                        : 6,
+                                                bottom:
+                                                    (MediaQuery.of(context)
+                                                                    .viewInsets
+                                                                    .bottom ==
+                                                                0.0 &&
+                                                            !desktopFeature(
+                                                              web: true,
+                                                            ))
+                                                        ? 0
+                                                        : 8,
+                                              ),
+                                              messageMaxWidth:
+                                                  (MediaQuery.of(
+                                                            context,
+                                                          ).size.width >=
+                                                          1000)
+                                                      ? (MediaQuery.of(
+                                                                context,
+                                                              ).size.width >=
+                                                              1600)
+                                                          ? (MediaQuery.of(
+                                                                        context,
+                                                                      )
+                                                                      .size
+                                                                      .width >=
+                                                                  2200)
+                                                              ? 1900
+                                                              : 1300
+                                                          : 700
+                                                      : 440,
+                                            ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
-                      ],
+                      ),
                     ),
-                  ),
+                  ],
                 ),
-              ],
-            ),
-          ),
+              ),
         ),
         drawerEdgeDragWidth: desktopLayout(context) ? null : 36,
         drawer: Builder(
@@ -2203,20 +2310,21 @@ class _ChatCardDrawerState extends State<ChatCardDrawer> {
     final l10n = AppLocalizations.of(context)!;
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(l10n.chatCardDeleteTitle),
-        content: Text(l10n.chatCardDeleteDescription),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(l10n.deleteDialogCancel),
+      builder:
+          (dialogContext) => AlertDialog(
+            title: Text(l10n.chatCardDeleteTitle),
+            content: Text(l10n.chatCardDeleteDescription),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+                child: Text(l10n.deleteDialogCancel),
+              ),
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(true),
+                child: Text(l10n.deleteDialogDelete),
+              ),
+            ],
           ),
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(l10n.deleteDialogDelete),
-          ),
-        ],
-      ),
     );
     if (confirmed != true || !mounted) return;
     selectionHaptic();
@@ -2288,7 +2396,8 @@ class _ChatCardDrawerState extends State<ChatCardDrawer> {
               const SizedBox(height: 8),
               ConstrainedBox(
                 constraints: BoxConstraints(
-                    maxHeight: MediaQuery.of(sheetContext).size.height * 0.65),
+                  maxHeight: MediaQuery.of(sheetContext).size.height * 0.65,
+                ),
                 child: TextField(
                   controller: promptController,
                   autofocus: true,
@@ -2306,7 +2415,8 @@ class _ChatCardDrawerState extends State<ChatCardDrawer> {
               const SizedBox(height: 12),
               ConstrainedBox(
                 constraints: BoxConstraints(
-                    maxHeight: MediaQuery.of(sheetContext).size.height * 0.35),
+                  maxHeight: MediaQuery.of(sheetContext).size.height * 0.35,
+                ),
                 child: TextField(
                   controller: paramsController,
                   keyboardType: TextInputType.multiline,
@@ -2386,79 +2496,82 @@ class _ChatCardDrawerState extends State<ChatCardDrawer> {
     final saved = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
-      builder: (sheetContext) => StatefulBuilder(
-        builder: (sheetContext, setSheetState) {
-          void save() {
-            if (parseState(controller.text) == null) {
-              setSheetState(() => error = l10n.rpStateInvalid);
-              return;
-            }
-            Navigator.of(sheetContext).pop(true);
-          }
+      builder:
+          (sheetContext) => StatefulBuilder(
+            builder: (sheetContext, setSheetState) {
+              void save() {
+                if (parseState(controller.text) == null) {
+                  setSheetState(() => error = l10n.rpStateInvalid);
+                  return;
+                }
+                Navigator.of(sheetContext).pop(true);
+              }
 
-          return Padding(
-            padding: EdgeInsets.only(
-              left: 16,
-              right: 16,
-              top: 16,
-              bottom: MediaQuery.of(sheetContext).viewInsets.bottom + 16,
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  l10n.rpStateEditTitle,
-                  style: const TextStyle(fontWeight: FontWeight.bold),
+              return Padding(
+                padding: EdgeInsets.only(
+                  left: 16,
+                  right: 16,
+                  top: 16,
+                  bottom: MediaQuery.of(sheetContext).viewInsets.bottom + 16,
                 ),
-                const Divider(),
-                ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxHeight: MediaQuery.of(sheetContext).size.height * 0.5,
-                  ),
-                  child: TextField(
-                    controller: controller,
-                    autofocus: true,
-                    keyboardType: TextInputType.multiline,
-                    maxLines: null,
-                    minLines: 6,
-                    style: const TextStyle(
-                      fontFamily: 'monospace',
-                      fontSize: 13,
-                    ),
-                    decoration: InputDecoration(
-                      hintText: '{"location": "...", "time": "..."}',
-                      errorText: error,
-                      border: const OutlineInputBorder(),
-                    ),
-                    onChanged: (_) {
-                      if (error != null) setSheetState(() => error = null);
-                    },
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Row(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(
-                      child: OutlinedButton(
-                        onPressed: () => Navigator.of(sheetContext).pop(false),
-                        child: Text(l10n.cancel),
+                    Text(
+                      l10n.rpStateEditTitle,
+                      style: const TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                    const Divider(),
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxHeight:
+                            MediaQuery.of(sheetContext).size.height * 0.5,
+                      ),
+                      child: TextField(
+                        controller: controller,
+                        autofocus: true,
+                        keyboardType: TextInputType.multiline,
+                        maxLines: null,
+                        minLines: 6,
+                        style: const TextStyle(
+                          fontFamily: 'monospace',
+                          fontSize: 13,
+                        ),
+                        decoration: InputDecoration(
+                          hintText: '{"location": "...", "time": "..."}',
+                          errorText: error,
+                          border: const OutlineInputBorder(),
+                        ),
+                        onChanged: (_) {
+                          if (error != null) setSheetState(() => error = null);
+                        },
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: FilledButton(
-                        onPressed: save,
-                        child: Text(l10n.save),
-                      ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton(
+                            onPressed:
+                                () => Navigator.of(sheetContext).pop(false),
+                            child: Text(l10n.cancel),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: FilledButton(
+                            onPressed: save,
+                            child: Text(l10n.save),
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
-              ],
-            ),
-          );
-        },
-      ),
+              );
+            },
+          ),
     );
     final text = controller.text;
     controller.dispose();
@@ -2556,74 +2669,76 @@ class _ChatCardDrawerState extends State<ChatCardDrawer> {
     await showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      builder: (sheetContext) => Padding(
-        padding: EdgeInsets.only(
-          left: 16,
-          right: 16,
-          top: 16,
-          bottom: MediaQuery.of(sheetContext).viewInsets.bottom + 16,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              l10n.rpSceneEdit,
-              style: Theme.of(context).textTheme.titleMedium,
+      builder:
+          (sheetContext) => Padding(
+            padding: EdgeInsets.only(
+              left: 16,
+              right: 16,
+              top: 16,
+              bottom: MediaQuery.of(sheetContext).viewInsets.bottom + 16,
             ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: controller,
-              minLines: 8,
-              maxLines: 16,
-              decoration: const InputDecoration(
-                border: OutlineInputBorder(),
-              ),
-            ),
-            const SizedBox(height: 12),
-            Row(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                FilledButton(
-                  onPressed: () {
-                    setSceneSummary(id, controller.text);
-                    saveChat(chatUuid!, widget.refresh);
-                    Navigator.pop(sheetContext);
-                  },
-                  child: Text(l10n.rpSceneSave),
+                Text(
+                  l10n.rpSceneEdit,
+                  style: Theme.of(context).textTheme.titleMedium,
                 ),
-                const SizedBox(width: 8),
-                IconButton.filledTonal(
-                  tooltip: l10n.rpSceneRegenerate,
-                  onPressed: !chatAllowed
-                      ? null
-                      : () {
-                          Navigator.pop(sheetContext);
-                          summarizeScene(
-                            mainContext ?? context,
-                            widget.refresh,
-                            id,
-                          );
-                        },
-                  icon: const Icon(Icons.autorenew_rounded),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: controller,
+                  minLines: 8,
+                  maxLines: 16,
+                  decoration: const InputDecoration(
+                    border: OutlineInputBorder(),
+                  ),
                 ),
-                const SizedBox(width: 8),
-                IconButton.filledTonal(
-                  tooltip: l10n.rpSceneDelete,
-                  onPressed: () {
-                    setSceneSummary(
-                      id,
-                      null,
-                    ); // сцена снова уходит в контекст сырой
-                    saveChat(chatUuid!, widget.refresh);
-                    Navigator.pop(sheetContext);
-                  },
-                  icon: const Icon(Icons.delete_outline_rounded),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    FilledButton(
+                      onPressed: () {
+                        setSceneSummary(id, controller.text);
+                        saveChat(chatUuid!, widget.refresh);
+                        Navigator.pop(sheetContext);
+                      },
+                      child: Text(l10n.rpSceneSave),
+                    ),
+                    const SizedBox(width: 8),
+                    IconButton.filledTonal(
+                      tooltip: l10n.rpSceneRegenerate,
+                      onPressed:
+                          !chatAllowed
+                              ? null
+                              : () {
+                                Navigator.pop(sheetContext);
+                                summarizeScene(
+                                  mainContext ?? context,
+                                  widget.refresh,
+                                  id,
+                                );
+                              },
+                      icon: const Icon(Icons.autorenew_rounded),
+                    ),
+                    const SizedBox(width: 8),
+                    IconButton.filledTonal(
+                      tooltip: l10n.rpSceneDelete,
+                      onPressed: () {
+                        setSceneSummary(
+                          id,
+                          null,
+                        ); // сцена снова уходит в контекст сырой
+                        saveChat(chatUuid!, widget.refresh);
+                        Navigator.pop(sheetContext);
+                      },
+                      icon: const Icon(Icons.delete_outline_rounded),
+                    ),
+                  ],
                 ),
               ],
             ),
-          ],
-        ),
-      ),
+          ),
     );
     controller.dispose();
   }
@@ -2632,66 +2747,77 @@ class _ChatCardDrawerState extends State<ChatCardDrawer> {
     final l10n = AppLocalizations.of(context)!;
     final uuid = chatUuid;
     if (uuid == null) return;
-    final controller =
-        TextEditingController(text: findChat(uuid)?.backstory ?? "");
+    final controller = TextEditingController(
+      text: findChat(uuid)?.backstory ?? "",
+    );
     await showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      builder: (sheetContext) => Padding(
-        padding: EdgeInsets.only(
-            left: 16,
-            right: 16,
-            top: 16,
-            bottom: MediaQuery.of(sheetContext).viewInsets.bottom + 16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(l10n.rpPrologue,
-                style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: 4),
-            Text(l10n.rpPrologueHint,
-                style: TextStyle(
-                    fontSize: 12,
-                    color: Theme.of(context)
-                        .colorScheme
-                        .onSurface
-                        .withAlpha(150))),
-            const SizedBox(height: 12),
-            TextField(
-              controller: controller,
-              minLines: 8,
-              maxLines: 16,
-              decoration: const InputDecoration(border: OutlineInputBorder()),
+      builder:
+          (sheetContext) => Padding(
+            padding: EdgeInsets.only(
+              left: 16,
+              right: 16,
+              top: 16,
+              bottom: MediaQuery.of(sheetContext).viewInsets.bottom + 16,
             ),
-            const SizedBox(height: 12),
-            Row(children: [
-              FilledButton(
-                onPressed: () {
-                  setChatBackstory(uuid, controller.text);
-                  rpScenesNotifier.value++;
-                  Navigator.pop(sheetContext);
-                  setState(() {});
-                  widget.refresh(() {});
-                },
-                child: Text(l10n.rpSceneSave),
-              ),
-              const SizedBox(width: 8),
-              IconButton.filledTonal(
-                tooltip: l10n.rpSceneDelete,
-                onPressed: () {
-                  setChatBackstory(uuid, null);
-                  rpScenesNotifier.value++;
-                  Navigator.pop(sheetContext);
-                  setState(() {});
-                  widget.refresh(() {});
-                },
-                icon: const Icon(Icons.delete_outline_rounded),
-              ),
-            ]),
-          ],
-        ),
-      ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l10n.rpPrologue,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  l10n.rpPrologueHint,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: Theme.of(
+                      context,
+                    ).colorScheme.onSurface.withAlpha(150),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: controller,
+                  minLines: 8,
+                  maxLines: 16,
+                  decoration: const InputDecoration(
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    FilledButton(
+                      onPressed: () {
+                        setChatBackstory(uuid, controller.text);
+                        rpScenesNotifier.value++;
+                        Navigator.pop(sheetContext);
+                        setState(() {});
+                        widget.refresh(() {});
+                      },
+                      child: Text(l10n.rpSceneSave),
+                    ),
+                    const SizedBox(width: 8),
+                    IconButton.filledTonal(
+                      tooltip: l10n.rpSceneDelete,
+                      onPressed: () {
+                        setChatBackstory(uuid, null);
+                        rpScenesNotifier.value++;
+                        Navigator.pop(sheetContext);
+                        setState(() {});
+                        widget.refresh(() {});
+                      },
+                      icon: const Icon(Icons.delete_outline_rounded),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
     );
     controller.dispose();
   }
@@ -2825,14 +2951,15 @@ class _ChatCardDrawerState extends State<ChatCardDrawer> {
                   title: Text(l10n.rpModeToggle),
                   subtitle: Text(l10n.rpModeToggleHint),
                   value: rpActive,
-                  onChanged: !hasChat
-                      ? null
-                      : (v) {
-                          setChatRpMode(chatUuid!, v);
-                          updateRpStateNotifier();
-                          widget.refresh(() {});
-                          setState(() {});
-                        },
+                  onChanged:
+                      !hasChat
+                          ? null
+                          : (v) {
+                            setChatRpMode(chatUuid!, v);
+                            updateRpStateNotifier();
+                            widget.refresh(() {});
+                            setState(() {});
+                          },
                 ),
                 if (rpActive && rpStateEnabled) ...[
                   const SizedBox(height: 16),
@@ -2858,23 +2985,24 @@ class _ChatCardDrawerState extends State<ChatCardDrawer> {
                               ),
                               borderRadius: BorderRadius.circular(12),
                             ),
-                            child: currentState() == null
-                                ? Text(
-                                    l10n.rpStateEmpty,
-                                    style: TextStyle(
-                                      fontSize: 13,
-                                      color: Theme.of(
-                                        context,
-                                      ).colorScheme.onSurface.withAlpha(120),
+                            child:
+                                currentState() == null
+                                    ? Text(
+                                      l10n.rpStateEmpty,
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        color: Theme.of(
+                                          context,
+                                        ).colorScheme.onSurface.withAlpha(120),
+                                      ),
+                                    )
+                                    : SelectableText(
+                                      prettyState(),
+                                      style: const TextStyle(
+                                        fontFamily: 'monospace',
+                                        fontSize: 12,
+                                      ),
                                     ),
-                                  )
-                                : SelectableText(
-                                    prettyState(),
-                                    style: const TextStyle(
-                                      fontFamily: 'monospace',
-                                      fontSize: 12,
-                                    ),
-                                  ),
                           ),
                           const SizedBox(height: 8),
                           // Кнопки состояния сцены — только иконки;
@@ -2896,9 +3024,10 @@ class _ChatCardDrawerState extends State<ChatCardDrawer> {
                               const SizedBox(width: 8),
                               IconButton.filledTonal(
                                 tooltip: l10n.rpStateRefresh,
-                                onPressed: (!hasStateCarrier || !chatAllowed)
-                                    ? null
-                                    : () => refreshSceneState(
+                                onPressed:
+                                    (!hasStateCarrier || !chatAllowed)
+                                        ? null
+                                        : () => refreshSceneState(
                                           mainContext ?? context,
                                           widget.refresh,
                                         ),
@@ -2933,22 +3062,24 @@ class _ChatCardDrawerState extends State<ChatCardDrawer> {
                       ),
                       ValueListenableBuilder<int>(
                         valueListenable: rpScenesNotifier,
-                        builder: (context, _, __) => IconButton(
-                          tooltip: l10n.rpSceneEnd,
-                          onPressed: (!hasChat || !chatAllowed || !canEndScene)
-                              ? null
-                              : () async {
-                                  final id = await endScene(
-                                    mainContext ?? context,
-                                    widget.refresh,
-                                  );
-                                  // сразу открываем саммари на проверку/правку
-                                  if (id != null && mounted) {
-                                    _openSceneEditor(id);
-                                  }
-                                },
-                          icon: const Icon(Icons.flag_rounded),
-                        ),
+                        builder:
+                            (context, _, __) => IconButton(
+                              tooltip: l10n.rpSceneEnd,
+                              onPressed:
+                                  (!hasChat || !chatAllowed || !canEndScene)
+                                      ? null
+                                      : () async {
+                                        final id = await endScene(
+                                          mainContext ?? context,
+                                          widget.refresh,
+                                        );
+                                        // сразу открываем саммари на проверку/правку
+                                        if (id != null && mounted) {
+                                          _openSceneEditor(id);
+                                        }
+                                      },
+                              icon: const Icon(Icons.flag_rounded),
+                            ),
                       ),
                     ],
                   ),
@@ -2970,10 +3101,9 @@ class _ChatCardDrawerState extends State<ChatCardDrawer> {
                       final backstory = findChat(chatUuid)?.backstory;
                       final hasBackstory =
                           backstory != null && backstory.trim().isNotEmpty;
-                      final muted = Theme.of(context)
-                          .colorScheme
-                          .onSurface
-                          .withAlpha(120);
+                      final muted = Theme.of(
+                        context,
+                      ).colorScheme.onSurface.withAlpha(120);
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -2998,11 +3128,13 @@ class _ChatCardDrawerState extends State<ChatCardDrawer> {
                               hasBackstory ? backstory! : l10n.rpPrologueEmpty,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
-                              style: hasBackstory
-                                  ? null
-                                  : TextStyle(
-                                      fontStyle: FontStyle.italic,
-                                      color: muted),
+                              style:
+                                  hasBackstory
+                                      ? null
+                                      : TextStyle(
+                                        fontStyle: FontStyle.italic,
+                                        color: muted,
+                                      ),
                             ),
                             onTap: () => _openBackstoryEditor(),
                           ),
@@ -3031,37 +3163,39 @@ class _ChatCardDrawerState extends State<ChatCardDrawer> {
                                   ),
                                 );
                               }
-                              return ValueListenableBuilder<String?>(
+                              return ValueListenableBuilder<SceneProgress?>(
                                 valueListenable: rpSceneProgress,
-                                builder: (context, progress, _) => progress ==
-                                        null
-                                    ? const SizedBox.shrink()
-                                    : Padding(
-                                        padding: const EdgeInsets.only(
-                                          bottom: 8,
-                                        ),
-                                        child: Row(
-                                          children: [
-                                            const SizedBox(
-                                              width: 14,
-                                              height: 14,
-                                              child: CircularProgressIndicator(
-                                                strokeWidth: 2,
+                                builder:
+                                    (context, progress, _) =>
+                                        progress == null
+                                            ? const SizedBox.shrink()
+                                            : Padding(
+                                              padding: const EdgeInsets.only(
+                                                bottom: 8,
+                                              ),
+                                              child: Row(
+                                                children: [
+                                                  const SizedBox(
+                                                    width: 14,
+                                                    height: 14,
+                                                    child:
+                                                        CircularProgressIndicator(
+                                                          strokeWidth: 2,
+                                                        ),
+                                                  ),
+                                                  const SizedBox(width: 8),
+                                                  Text(
+                                                    progress.merge
+                                                        ? l10n.rpSceneMergeProgress(
+                                                          "${progress.done}/${progress.total}",
+                                                        )
+                                                        : l10n.rpSceneProgress(
+                                                          "${progress.done}/${progress.total}",
+                                                        ),
+                                                  ),
+                                                ],
                                               ),
                                             ),
-                                            const SizedBox(width: 8),
-                                            Text(
-                                              progress.startsWith("Σ")
-                                                  ? l10n.rpSceneMergeProgress(
-                                                      progress
-                                                          .substring(1)
-                                                          .trim())
-                                                  : l10n.rpSceneProgress(
-                                                      progress),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
                               );
                             },
                           ),

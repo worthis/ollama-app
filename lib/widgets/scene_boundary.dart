@@ -15,7 +15,7 @@ class SceneBoundary extends StatelessWidget {
     final summary = sceneSummaryOf(message);
     if (summary == null) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context)!;
-    final scenes = finishedScenes();
+    final scenes = finishedScenesCached();
     final idx = scenes.indexWhere((s) => s.id == message.id);
     final scheme = Theme.of(context).colorScheme;
     final label = "${l10n.rpScene} ${idx + 1}";

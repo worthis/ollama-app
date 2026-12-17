@@ -1123,4 +1123,13 @@ class AppLocalizationsRu extends AppLocalizations {
   String rpSceneMergeProgress(String part) {
     return 'Саммари сцены… сведение частей $part';
   }
+
+  @override
+  String get chatNavEnds => 'Начало / конец';
+
+  @override
+  String get chatNavUser => 'По сообщениям пользователя';
+
+  @override
+  String get chatNavScenes => 'По границам сцен';
 }
