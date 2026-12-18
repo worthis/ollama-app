@@ -30,9 +30,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get tip0 => 'Редактируйте сообщения долгим нажатием';
 
   @override
-  String get tip1 => 'Удаляйте сообщения двойным нажатием';
-
-  @override
   String get tip2 => 'Вы можете изменить тему в настройках';
 
   @override
@@ -913,10 +910,10 @@ class AppLocalizationsRu extends AppLocalizations {
   String get settingsRepeatPenaltyDescription => 'Штраф за повторения. Низкие (1.0–1.05) — естественная речь с повторами. Высокие (1.15+) — модель избегает повторов, но речь становится деревянной. Для RP: 1.05–1.1.';
 
   @override
-  String get settingsNumCtx => 'Размер контекста (num_ctx)';
+  String get settingsNumCtx => 'Оценка окна контекста (локально)';
 
   @override
-  String get settingsNumCtxDescription => 'Максимальное количество токенов в запросе (история + ответ). Большие значения позволяют вести длинные диалоги, но требуют больше памяти. 32768 — хороший баланс.';
+  String get settingsNumCtxDescription => 'Не передаётся на сервер. Используется только для разбиения длинных сцен на части при саммаризации; реальное окно контекста задаётся на сервере.';
 
   @override
   String get settingsParamsReset => 'Сбросить к рекомендуемым';
@@ -926,12 +923,6 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get cancel => 'Отмена';
-
-  @override
-  String get chatCard => 'Карточка персонажа этого чата';
-
-  @override
-  String get chatCardHint => 'Переопределяет глобальную карточку для этого чата. Оставьте пустой, чтобы использовать глобальную.';
 
   @override
   String get chatCardSaved => 'Карточка сохранена';
@@ -964,12 +955,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get rpRegenerate => 'Перегенерировать';
 
   @override
-  String get rpStateToggle => 'Состояние сцены (RP)';
-
-  @override
-  String get rpStateToggleDescription => 'Внутри RP-режима модель ведёт скрытый JSON-снимок сцены <state> и обновляет его в каждом ответе.';
-
-  @override
   String get rpStateRefresh => 'Обновить состояние сцены';
 
   @override
@@ -979,16 +964,13 @@ class AppLocalizationsRu extends AppLocalizations {
   String get rpStateRefreshFailed => 'Не удалось обновить состояние сцены';
 
   @override
-  String get rpStateUpdating => '*[обновление состояния сцены...]*';
-
-  @override
   String get chatCards => 'RP карточки';
 
   @override
   String get chatCardsHint => 'Общие правила, описания мира и персонажей для этого чата.';
 
   @override
-  String get chatCardsEmpty => 'Карточек пока нет. Если задана глобальная карточка, применяется она.';
+  String get chatCardsEmpty => 'Карточек пока нет. Добавьте правила, описания мира и персонажей.';
 
   @override
   String get chatCardsNeedChat => 'Отправьте первое сообщение, чтобы создать чат, затем добавляйте карточки.';

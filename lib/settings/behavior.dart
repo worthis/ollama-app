@@ -294,30 +294,6 @@ class _ScreenSettingsBehaviorState extends State<ScreenSettingsBehavior> {
                         const SizedBox(height: 12),
                         toggle(
                           context,
-                          l10n.rpStateToggle,
-                          prefs?.getBool("rpStateEnabled") ?? true,
-                          (value) {
-                            selectionHaptic();
-                            prefs?.setBool("rpStateEnabled", value);
-                            setState(() {});
-                          },
-                          icon: const Icon(
-                            Icons.theater_comedy_rounded,
-                            color: Colors.grey,
-                          ),
-                          iconAfterwards: true,
-                          onLongTap: () {
-                            selectionHaptic();
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(l10n.rpStateToggleDescription),
-                                showCloseIcon: true,
-                              ),
-                            );
-                          },
-                        ),
-                        toggle(
-                          context,
                           l10n.settingsDisableMarkdown,
                           (prefs!.getBool("noMarkdown") ?? false),
                           (value) {

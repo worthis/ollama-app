@@ -147,12 +147,6 @@ abstract class AppLocalizations {
   /// **'Edit messages by long taping on them'**
   String get tip0;
 
-  /// Second tip displayed in the sidebar
-  ///
-  /// In en, this message translates to:
-  /// **'Delete messages by double tapping on them'**
-  String get tip1;
-
   /// Third tip displayed in the sidebar
   ///
   /// In en, this message translates to:
@@ -1782,13 +1776,13 @@ abstract class AppLocalizations {
   /// No description provided for @settingsNumCtx.
   ///
   /// In en, this message translates to:
-  /// **'Context size (num_ctx)'**
+  /// **'Context window estimate (local)'**
   String get settingsNumCtx;
 
   /// No description provided for @settingsNumCtxDescription.
   ///
   /// In en, this message translates to:
-  /// **'Maximum tokens in request (history + response). Larger values allow longer conversations but require more memory. 32768 — good balance.'**
+  /// **'Not sent to the server. Used only to split long scenes into chunks for summarization; the actual context window is configured on the server.'**
   String get settingsNumCtxDescription;
 
   /// No description provided for @settingsParamsReset.
@@ -1808,18 +1802,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Cancel'**
   String get cancel;
-
-  /// Label of the per-chat character card field
-  ///
-  /// In en, this message translates to:
-  /// **'Character card of this chat'**
-  String get chatCard;
-
-  /// Helper of the per-chat character card field
-  ///
-  /// In en, this message translates to:
-  /// **'Overrides the global card for this chat. Leave empty to use the global one.'**
-  String get chatCardHint;
 
   /// Snackbar after saving the per-chat card
   ///
@@ -1881,18 +1863,6 @@ abstract class AppLocalizations {
   /// **'Regenerate'**
   String get rpRegenerate;
 
-  /// No description provided for @rpStateToggle.
-  ///
-  /// In en, this message translates to:
-  /// **'Scene state (RP)'**
-  String get rpStateToggle;
-
-  /// No description provided for @rpStateToggleDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'RP Mode: The model keeps a hidden <state> JSON snapshot of the scene and updates it with every reply.'**
-  String get rpStateToggleDescription;
-
   /// No description provided for @rpStateRefresh.
   ///
   /// In en, this message translates to:
@@ -1911,12 +1881,6 @@ abstract class AppLocalizations {
   /// **'Couldn\'t update scene state'**
   String get rpStateRefreshFailed;
 
-  /// No description provided for @rpStateUpdating.
-  ///
-  /// In en, this message translates to:
-  /// **'*[updating scene state...]*'**
-  String get rpStateUpdating;
-
   /// No description provided for @chatCards.
   ///
   /// In en, this message translates to:
@@ -1932,7 +1896,7 @@ abstract class AppLocalizations {
   /// No description provided for @chatCardsEmpty.
   ///
   /// In en, this message translates to:
-  /// **'No cards yet. The global card applies if set.'**
+  /// **'No cards yet. Add rules, world and character descriptions.'**
   String get chatCardsEmpty;
 
   /// No description provided for @chatCardsNeedChat.

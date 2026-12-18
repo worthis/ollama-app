@@ -30,9 +30,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get tip0 => 'Bearbeite Nachrichten durch langes Tippen';
 
   @override
-  String get tip1 => 'Lösche Nachrichten durch Doppeltippen';
-
-  @override
   String get tip2 => 'Das Thema kann in den Einstellungen geändert werden';
 
   @override
@@ -911,10 +908,10 @@ class AppLocalizationsDe extends AppLocalizations {
   String get settingsRepeatPenaltyDescription => 'Penalty for repetitions. Low (1.0–1.05) — natural speech with repetitions. High (1.15+) — model avoids repetitions but speech becomes wooden. For RP: 1.05–1.1.';
 
   @override
-  String get settingsNumCtx => 'Context size (num_ctx)';
+  String get settingsNumCtx => 'Context window estimate (local)';
 
   @override
-  String get settingsNumCtxDescription => 'Maximum tokens in request (history + response). Larger values allow longer conversations but require more memory. 32768 — good balance.';
+  String get settingsNumCtxDescription => 'Not sent to the server. Used only to split long scenes into chunks for summarization; the actual context window is configured on the server.';
 
   @override
   String get settingsParamsReset => 'Reset to recommended';
@@ -924,12 +921,6 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get cancel => 'Cancel';
-
-  @override
-  String get chatCard => 'Character card of this chat';
-
-  @override
-  String get chatCardHint => 'Overrides the global card for this chat. Leave empty to use the global one.';
 
   @override
   String get chatCardSaved => 'Card saved';
@@ -962,12 +953,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get rpRegenerate => 'Regenerate';
 
   @override
-  String get rpStateToggle => 'Scene state (RP)';
-
-  @override
-  String get rpStateToggleDescription => 'RP Mode: The model keeps a hidden <state> JSON snapshot of the scene and updates it with every reply.';
-
-  @override
   String get rpStateRefresh => 'Refresh scene state';
 
   @override
@@ -977,16 +962,13 @@ class AppLocalizationsDe extends AppLocalizations {
   String get rpStateRefreshFailed => 'Couldn\'t update scene state';
 
   @override
-  String get rpStateUpdating => '*[updating scene state...]*';
-
-  @override
   String get chatCards => 'RP cards';
 
   @override
   String get chatCardsHint => 'General rules, world and character descriptions for this chat.';
 
   @override
-  String get chatCardsEmpty => 'No cards yet. The global card applies if set.';
+  String get chatCardsEmpty => 'No cards yet. Add rules, world and character descriptions.';
 
   @override
   String get chatCardsNeedChat => 'Send the first message to create the chat, then add cards.';

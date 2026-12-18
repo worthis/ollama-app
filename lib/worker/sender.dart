@@ -14,6 +14,7 @@ import 'servers.dart';
 import 'setter.dart';
 import 'thinking.dart';
 import '../main.dart';
+import '../widgets/chat_nav.dart';
 
 import 'package:ollama_app/l10n/gen/app_localizations.dart';
 
@@ -49,7 +50,7 @@ String systemPrompt([String? addToSystem]) {
   }
 
   // RP machinery follows the per-chat RP mode, NOT the presence of a card.
-  if (chatRpMode(chatUuid) && rpStateEnabled) {
+  if (chatRpMode(chatUuid)) {
     parts.add(stateInstructionFor(chatStateParams()));
   }
 
@@ -78,7 +79,7 @@ Future<String> _imageBase64(types.ImageMessage message) async {
 Future<List<LlmMessage>> getHistory(
     [String? addToSystem, bool injectRpState = true]) async {
   final bool rpActive = chatRpMode(chatUuid);
-  final bool rpState = rpActive && rpStateEnabled;
+  final bool rpState = rpActive;
 
   // System message is sent only when there is something to put in it.
   final sys = systemPrompt(addToSystem);
@@ -143,7 +144,8 @@ Future<List<LlmMessage>> getHistory(
         images = [];
         files = [];
       } else {
-        history.add(LlmMessage("assistant", splitState(message.text).answer));
+        history.add(LlmMessage(
+            "assistant", splitState(splitThinking(message.text).answer).answer));
       }
     }
   }
@@ -312,6 +314,7 @@ Future<String> send(String value, BuildContext context, Function setState,
   saveChat(uuid, setState);
 
   final String newId = const Uuid().v4();
+  final int answerCreatedAt = DateTime.now().millisecondsSinceEpoch;
   streamingMessageId = newId;
   setState(() {});
 
@@ -362,29 +365,55 @@ Future<String> send(String value, BuildContext context, Function setState,
       };
 
   void showAnswer({bool done = false, bool stopped = false}) {
-    messages.removeWhere((m) => m.id == newId);
     if (done && stopwatch.isRunning) {
       stopwatch.stop();
       thinkingMs = stopwatch.elapsedMilliseconds;
     }
-    if (chatUuid == uuid) {
-      messages.insert(
-          0,
-          types.TextMessage(
-              author: assistant,
-              id: newId,
-              createdAt: DateTime.now().millisecondsSinceEpoch,
-              text: text,
-              metadata: {
-                ...?thinkingMetadata(thinking, thinkingMs),
-                if (done) "usage": usage(stopped: stopped)
-              }));
+    if (chatUuid != uuid) return;
+
+    // Высота пузыря ДО обновления — для компенсации скролла.
+    double? oldHeight;
+    final oldRo = chatNavKeys[newId]?.currentContext?.findRenderObject();
+    if (oldRo is RenderBox && oldRo.hasSize) oldHeight = oldRo.size.height;
+
+    final updated = types.TextMessage(
+        author: assistant,
+        id: newId,
+        createdAt: answerCreatedAt,
+        text: text,
+        metadata: {
+          ...?thinkingMetadata(thinking, thinkingMs),
+          if (done) "usage": usage(stopped: stopped)
+        });
+    final i = messages.indexWhere((m) => m.id == newId);
+    if (i >= 0) {
+      messages[i] = updated; // на месте, без remove+insert
+    } else {
+      messages.insert(0, updated);
+    }
+
+    // Список reversed: растущий ответ внизу сдвигает читаемую историю вверх.
+    // Если пользователь ушёл выше стрима — держим его позицию (pixels += delta).
+    final h = oldHeight;
+    if (h != null && !done) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (chatNavJumpInProgress || !chatScrollController.hasClients) return;
+        final ro = chatNavKeys[newId]?.currentContext?.findRenderObject();
+        if (ro is! RenderBox || !ro.hasSize) return;
+        final delta = ro.size.height - h;
+        final p = chatScrollController.position;
+        if (delta > 0 && p.pixels > h + 8) {
+          chatScrollController.jumpTo(
+              (p.pixels + delta).clamp(p.minScrollExtent, p.maxScrollExtent));
+        }
+      });
     }
   }
 
   try {
     // Параметры генерации из настроек. По умолчанию выключено, чтобы не
-    // навязывать серверу свои значения (в т.ч. большой num_ctx).
+    // навязывать серверу свои значения. num_ctx НЕ передаём: контекст
+    // задаётся на сервере (см. settingsNumCtxDescription).
     Map<String, dynamic>? options;
     if (prefs?.getBool("useCustomParams") ?? false) {
       options = {
@@ -393,7 +422,6 @@ Future<String> send(String value, BuildContext context, Function setState,
         "top_k": prefs?.getInt("topK") ?? 40,
         "min_p": prefs?.getDouble("minP") ?? 0.05,
         "repeat_penalty": prefs?.getDouble("repeatPenalty") ?? 1.05,
-        "num_ctx": prefs?.getInt("numCtx") ?? 32768,
       };
     }
 
@@ -485,7 +513,7 @@ Future<String> send(String value, BuildContext context, Function setState,
   heavyHaptic();
 
   // RP: блок <state> был, но JSON битый -> чиним фоновым запросом, чат не блокируем.
-  if (latestState == null && !cancelled && chatRpMode(uuid) && rpStateEnabled) {
+  if (latestState == null && !cancelled && chatRpMode(uuid)) {
     final broken = lastStateBlockRaw(splitThinking(raw).answer);
     if (broken != null && parseState(broken) == null) {
       repairStateJson(broken, text).then((repaired) {
@@ -527,7 +555,6 @@ Future<String> send(String value, BuildContext context, Function setState,
 Future<void> regenerateLast(BuildContext context, Function setState) async {
   selectionHaptic();
   final messenger = ScaffoldMessenger.of(context);
-  final stateUpdatingText = AppLocalizations.of(context)!.rpStateUpdating;
   if (!chatAllowed || model == null || chatUuid == null) return;
   if (modelServer == null) return;
   final a =
@@ -542,6 +569,7 @@ Future<void> regenerateLast(BuildContext context, Function setState) async {
   invalidateSceneSummaries();
   chatAllowed = false;
   final newId = const Uuid().v4();
+  final int answerCreatedAt = DateTime.now().millisecondsSinceEpoch;
   streamingMessageId = newId;
   setState(() {});
 
@@ -583,33 +611,55 @@ Future<void> regenerateLast(BuildContext context, Function setState) async {
   }
 
   void showAnswer({bool done = false, bool stopped = false}) {
-    messages.removeWhere((m) => m.id == newId);
     if (done && stopwatch.isRunning) {
       stopwatch.stop();
       thinkingMs = stopwatch.elapsedMilliseconds;
     }
-    if (chatUuid == uuid) {
-      messages.insert(
-          0,
-          types.TextMessage(
-              author: assistant,
-              id: newId,
-              createdAt: DateTime.now().millisecondsSinceEpoch,
-              text: text,
-              metadata: {
-                ...?thinkingMetadata(thinking, thinkingMs),
-                if (carriedSummary != null) sceneSummaryKey: carriedSummary,
-                if (done)
-                  "usage": {
-                    "model": usedModel,
-                    "provider": usedProvider,
-                    "server": usedServer,
-                    ...serverUsage,
-                    if (firstTokenMs != null) "firstTokenMs": firstTokenMs,
-                    "totalMs": clock.elapsedMilliseconds,
-                    if (stopped) "stopped": true,
-                  }
-              }));
+    if (chatUuid != uuid) return;
+
+    double? oldHeight;
+    final oldRo = chatNavKeys[newId]?.currentContext?.findRenderObject();
+    if (oldRo is RenderBox && oldRo.hasSize) oldHeight = oldRo.size.height;
+
+    final updated = types.TextMessage(
+        author: assistant,
+        id: newId,
+        createdAt: answerCreatedAt,
+        text: text,
+        metadata: {
+          ...?thinkingMetadata(thinking, thinkingMs),
+          if (carriedSummary != null) sceneSummaryKey: carriedSummary,
+          if (done)
+            "usage": {
+              "model": usedModel,
+              "provider": usedProvider,
+              "server": usedServer,
+              ...serverUsage,
+              if (firstTokenMs != null) "firstTokenMs": firstTokenMs,
+              "totalMs": clock.elapsedMilliseconds,
+              if (stopped) "stopped": true,
+            }
+        });
+    final i = messages.indexWhere((m) => m.id == newId);
+    if (i >= 0) {
+      messages[i] = updated;
+    } else {
+      messages.insert(0, updated);
+    }
+
+    final h = oldHeight;
+    if (h != null && !done) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (chatNavJumpInProgress || !chatScrollController.hasClients) return;
+        final ro = chatNavKeys[newId]?.currentContext?.findRenderObject();
+        if (ro is! RenderBox || !ro.hasSize) return;
+        final delta = ro.size.height - h;
+        final p = chatScrollController.position;
+        if (delta > 0 && p.pixels > h + 8) {
+          chatScrollController.jumpTo(
+              (p.pixels + delta).clamp(p.minScrollExtent, p.maxScrollExtent));
+        }
+      });
     }
   }
 
@@ -622,7 +672,6 @@ Future<void> regenerateLast(BuildContext context, Function setState) async {
         "top_k": prefs?.getInt("topK") ?? 40,
         "min_p": prefs?.getDouble("minP") ?? 0.05,
         "repeat_penalty": prefs?.getDouble("repeatPenalty") ?? 1.05,
-        "num_ctx": prefs?.getInt("numCtx") ?? 32768,
       };
     }
     await for (final delta
@@ -680,7 +729,7 @@ Future<void> regenerateLast(BuildContext context, Function setState) async {
   heavyHaptic();
 
   // RP: блок <state> был, но JSON битый -> чиним фоновым запросом, чат не блокируем.
-  if (latestState == null && !cancelled && chatRpMode(uuid) && rpStateEnabled) {
+  if (latestState == null && !cancelled && chatRpMode(uuid)) {
     final broken = lastStateBlockRaw(splitThinking(raw).answer);
     if (broken != null && parseState(broken) == null) {
       repairStateJson(broken, text).then((repaired) {

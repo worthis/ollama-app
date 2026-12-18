@@ -35,11 +35,6 @@
         "description": "First tip displayed in the sidebar",
         "context": "Visible in the sidebar"
     },
-    "tip1": "Delete messages by double tapping on them",
-    "@tip1": {
-        "description": "Second tip displayed in the sidebar",
-        "context": "Visible in the sidebar"
-    },
     "tip2": "You can change the theme in settings",
     "@tip2": {
         "description": "Third tip displayed in the sidebar",
@@ -1323,8 +1318,8 @@
     "settingsMinPDescription": "Minimum probability relative to the best token. Filters out strange tokens (e.g., sudden English words) without killing creativity. 0.05–0.1 is optimal.",
     "settingsRepeatPenalty": "Repeat Penalty",
     "settingsRepeatPenaltyDescription": "Penalty for repetitions. Low (1.0–1.05) — natural speech with repetitions. High (1.15+) — model avoids repetitions but speech becomes wooden. For RP: 1.05–1.1.",
-    "settingsNumCtx": "Context size (num_ctx)",
-    "settingsNumCtxDescription": "Maximum tokens in request (history + response). Larger values allow longer conversations but require more memory. 32768 — good balance.",
+    "settingsNumCtx": "Context window estimate (local)",
+    "settingsNumCtxDescription": "Not sent to the server. Used only to split long scenes into chunks for summarization; the actual context window is configured on the server.",
     "settingsParamsReset": "Reset to recommended",
     "save": "Save",
     "@save": {
@@ -1334,10 +1329,6 @@
     "@cancel": {
         "description": "Cancel button in dialogs"
     },
-    "chatCard": "Character card of this chat",
-    "@chatCard": { "description": "Label of the per-chat character card field" },
-    "chatCardHint": "Overrides the global card for this chat. Leave empty to use the global one.",
-    "@chatCardHint": { "description": "Helper of the per-chat character card field" },
     "chatCardSaved": "Card saved",
     "@chatCardSaved": { "description": "Snackbar after saving the per-chat card" },
     "rpStateTitle": "Scene state",
@@ -1349,15 +1340,12 @@
     "rpStateInvalid": "Invalid JSON object",
     "rpStateResetDone": "State reset",
     "rpRegenerate": "Regenerate",
-    "rpStateToggle": "Scene state (RP)",
-    "rpStateToggleDescription": "RP Mode: The model keeps a hidden <state> JSON snapshot of the scene and updates it with every reply.",
     "rpStateRefresh": "Refresh scene state",
     "rpStateRefreshDone": "Scene state updated",
     "rpStateRefreshFailed": "Couldn't update scene state",
-    "rpStateUpdating": "*[updating scene state...]*",
     "chatCards": "RP cards",
     "chatCardsHint": "General rules, world and character descriptions for this chat.",
-    "chatCardsEmpty": "No cards yet. The global card applies if set.",
+    "chatCardsEmpty": "No cards yet. Add rules, world and character descriptions.",
     "chatCardsNeedChat": "Send the first message to create the chat, then add cards.",
     "chatCardAdd": "Add card",
     "chatCardUntitled": "Untitled card",

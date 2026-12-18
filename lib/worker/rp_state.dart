@@ -59,11 +59,6 @@ String stateRefreshCommandFor(String params, Map<String, dynamic>? current) =>
     'block containing the updated compact JSON object. '
     'No prose, NO explanation, nothing else.';
 
-/// Sub-toggle INSIDE RP mode: a card can be used for non-RP purposes too,
-/// so the hidden snapshot can be switched off (Settings > Behavior) while
-/// scenes keep working. Whether RP runs at all is the per-chat [chatRpMode].
-bool get rpStateEnabled => prefs?.getBool("rpStateEnabled") ?? true;
-
 void updateRpStateNotifier() {
   rpStateNotifier.value = currentState();
 }

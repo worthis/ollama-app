@@ -1209,6 +1209,7 @@ class _MainAppState extends State<MainApp> {
                                   child: Chat(
                                     messages: messages,
                                     key: chatKey,
+                                    scrollController: chatScrollController,
                                     bubbleBuilder: (
                                       child, {
                                       required message,
@@ -2863,6 +2864,57 @@ class _ChatCardDrawerState extends State<ChatCardDrawer> {
     _snack(AppLocalizations.of(context)!.rpStateResetDone);
   }
 
+  /// Прогресс саммаризации (rate-limit / части) — под заголовком сцен.
+  Widget _sceneProgressView() {
+    final l10n = AppLocalizations.of(context)!;
+    return ValueListenableBuilder<int?>(
+      valueListenable: rpSceneRetryWait,
+      builder: (context, wait, _) {
+        if (wait != null) {
+          return Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Row(
+              children: [
+                const SizedBox(
+                  width: 14,
+                  height: 14,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+                const SizedBox(width: 8),
+                Expanded(child: Text(l10n.rpSceneRateLimit(wait))),
+              ],
+            ),
+          );
+        }
+        return ValueListenableBuilder<SceneProgress?>(
+          valueListenable: rpSceneProgress,
+          builder: (context, progress, _) => progress == null
+              ? const SizedBox.shrink()
+              : Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Row(
+                    children: [
+                      const SizedBox(
+                        width: 14,
+                        height: 14,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        progress.merge
+                            ? l10n.rpSceneMergeProgress(
+                                "${progress.done}/${progress.total}")
+                            : l10n.rpSceneProgress(
+                                "${progress.done}/${progress.total}"),
+                      ),
+                    ],
+                  ),
+                ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -2961,7 +3013,7 @@ class _ChatCardDrawerState extends State<ChatCardDrawer> {
                             setState(() {});
                           },
                 ),
-                if (rpActive && rpStateEnabled) ...[
+                if (rpActive) ...[
                   const SizedBox(height: 16),
                   Text(
                     l10n.rpStateTitle,
@@ -3083,6 +3135,8 @@ class _ChatCardDrawerState extends State<ChatCardDrawer> {
                       ),
                     ],
                   ),
+                  // Прогресс саммаризации — сразу под заголовком и кнопкой.
+                  _sceneProgressView(),
                   const SizedBox(height: 4),
                   Text(
                     l10n.rpScenesHint,
@@ -3137,67 +3191,6 @@ class _ChatCardDrawerState extends State<ChatCardDrawer> {
                                       ),
                             ),
                             onTap: () => _openBackstoryEditor(),
-                          ),
-                          ValueListenableBuilder<int?>(
-                            valueListenable: rpSceneRetryWait,
-                            builder: (context, wait, _) {
-                              if (wait != null) {
-                                return Padding(
-                                  padding: const EdgeInsets.only(bottom: 8),
-                                  child: Row(
-                                    children: [
-                                      const SizedBox(
-                                        width: 14,
-                                        height: 14,
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2,
-                                        ),
-                                      ),
-                                      const SizedBox(width: 8),
-                                      Expanded(
-                                        child: Text(
-                                          l10n.rpSceneRateLimit(wait),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                );
-                              }
-                              return ValueListenableBuilder<SceneProgress?>(
-                                valueListenable: rpSceneProgress,
-                                builder:
-                                    (context, progress, _) =>
-                                        progress == null
-                                            ? const SizedBox.shrink()
-                                            : Padding(
-                                              padding: const EdgeInsets.only(
-                                                bottom: 8,
-                                              ),
-                                              child: Row(
-                                                children: [
-                                                  const SizedBox(
-                                                    width: 14,
-                                                    height: 14,
-                                                    child:
-                                                        CircularProgressIndicator(
-                                                          strokeWidth: 2,
-                                                        ),
-                                                  ),
-                                                  const SizedBox(width: 8),
-                                                  Text(
-                                                    progress.merge
-                                                        ? l10n.rpSceneMergeProgress(
-                                                          "${progress.done}/${progress.total}",
-                                                        )
-                                                        : l10n.rpSceneProgress(
-                                                          "${progress.done}/${progress.total}",
-                                                        ),
-                                                  ),
-                                                ],
-                                              ),
-                                            ),
-                              );
-                            },
                           ),
                         ],
                       );

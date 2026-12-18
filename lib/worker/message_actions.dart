@@ -23,6 +23,7 @@ import 'haptic.dart';
 import 'setter.dart';
 import 'rp_scenes.dart';
 import 'rp_state.dart';
+import '../widgets/chat_nav.dart';
 
 /// Text that "Copy" puts on the clipboard, or null if there is none.
 String? _copyText(types.Message message) {
@@ -163,6 +164,11 @@ void _deleteMessages(
     messages.removeRange(0, index + 1);
   } else {
     messages.removeAt(index);
+  }
+  // ключи навигации удалённых сообщений больше не нужны (при undo
+  // они пересоздадутся в navWrap)
+  for (final m in removedMsgs) {
+    chatNavKeys.remove(m.id);
   }
   // carry scene summaries onto surviving messages so the plot is not lost
   reanchorRemovedSummaries(removedMsgs, cut);

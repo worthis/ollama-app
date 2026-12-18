@@ -18,7 +18,7 @@ class SceneBoundary extends StatelessWidget {
     final scenes = finishedScenesCached();
     final idx = scenes.indexWhere((s) => s.id == message.id);
     final scheme = Theme.of(context).colorScheme;
-    final label = "${l10n.rpScene} ${idx + 1}";
+    final label = "${l10n.rpScene} ${idx < 0 ? '?' : idx + 1}";
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
