@@ -938,6 +938,14 @@ class _MainAppState extends State<MainApp> {
     final bool swipeAnywhere =
         !(prefs?.getBool("fixCodeblockScroll") ?? false) &&
         !desktopLayout(context);
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    String? lastAnswerId;
+    for (final m in messages) {
+      if (m.author != user) {
+        lastAnswerId = m.id;
+        break;
+      }
+    }
     Widget selector = InkWell(
       onTap:
           !useModel
@@ -1300,12 +1308,9 @@ class _MainAppState extends State<MainApp> {
                                             )!.emptyAiResponse;
                                         greyed = true;
                                       }
-                                      final int lastAnswerIdx = messages
-                                          .indexWhere((m) => m.author != user);
                                       final bool isLastAnswer =
                                           p0.author != user &&
-                                          lastAnswerIdx != -1 &&
-                                          messages[lastAnswerIdx].id == p0.id;
+                                          p0.id == lastAnswerId;
                                       final bool showActions =
                                           p0.author != user &&
                                           !greyed &&
@@ -1974,32 +1979,12 @@ class _MainAppState extends State<MainApp> {
                                                     !desktopFeature(web: true)
                                                         ? 8
                                                         : 6,
-                                                bottom:
-                                                    (MediaQuery.of(context)
-                                                                    .viewInsets
-                                                                    .bottom ==
-                                                                0.0 &&
-                                                            !desktopFeature(
-                                                              web: true,
-                                                            ))
-                                                        ? 0
-                                                        : 8,
+                                                bottom: 8,
                                               ),
                                               messageMaxWidth:
-                                                  (MediaQuery.of(
-                                                            context,
-                                                          ).size.width >=
-                                                          1000)
-                                                      ? (MediaQuery.of(
-                                                                context,
-                                                              ).size.width >=
-                                                              1600)
-                                                          ? (MediaQuery.of(
-                                                                        context,
-                                                                      )
-                                                                      .size
-                                                                      .width >=
-                                                                  2200)
+                                                  screenWidth >= 1000
+                                                      ? screenWidth >= 1600
+                                                          ? screenWidth >= 2200
                                                               ? 1900
                                                               : 1300
                                                           : 700
@@ -2089,32 +2074,12 @@ class _MainAppState extends State<MainApp> {
                                                     !desktopFeature(web: true)
                                                         ? 8
                                                         : 6,
-                                                bottom:
-                                                    (MediaQuery.of(context)
-                                                                    .viewInsets
-                                                                    .bottom ==
-                                                                0.0 &&
-                                                            !desktopFeature(
-                                                              web: true,
-                                                            ))
-                                                        ? 0
-                                                        : 8,
+                                                bottom: 8,
                                               ),
                                               messageMaxWidth:
-                                                  (MediaQuery.of(
-                                                            context,
-                                                          ).size.width >=
-                                                          1000)
-                                                      ? (MediaQuery.of(
-                                                                context,
-                                                              ).size.width >=
-                                                              1600)
-                                                          ? (MediaQuery.of(
-                                                                        context,
-                                                                      )
-                                                                      .size
-                                                                      .width >=
-                                                                  2200)
+                                                  screenWidth >= 1000
+                                                      ? screenWidth >= 1600
+                                                          ? screenWidth >= 2200
                                                               ? 1900
                                                               : 1300
                                                           : 700
@@ -2888,28 +2853,32 @@ class _ChatCardDrawerState extends State<ChatCardDrawer> {
         }
         return ValueListenableBuilder<SceneProgress?>(
           valueListenable: rpSceneProgress,
-          builder: (context, progress, _) => progress == null
-              ? const SizedBox.shrink()
-              : Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: Row(
-                    children: [
-                      const SizedBox(
-                        width: 14,
-                        height: 14,
-                        child: CircularProgressIndicator(strokeWidth: 2),
+          builder:
+              (context, progress, _) =>
+                  progress == null
+                      ? const SizedBox.shrink()
+                      : Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: Row(
+                          children: [
+                            const SizedBox(
+                              width: 14,
+                              height: 14,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              progress.merge
+                                  ? l10n.rpSceneMergeProgress(
+                                    "${progress.done}/${progress.total}",
+                                  )
+                                  : l10n.rpSceneProgress(
+                                    "${progress.done}/${progress.total}",
+                                  ),
+                            ),
+                          ],
+                        ),
                       ),
-                      const SizedBox(width: 8),
-                      Text(
-                        progress.merge
-                            ? l10n.rpSceneMergeProgress(
-                                "${progress.done}/${progress.total}")
-                            : l10n.rpSceneProgress(
-                                "${progress.done}/${progress.total}"),
-                      ),
-                    ],
-                  ),
-                ),
         );
       },
     );
