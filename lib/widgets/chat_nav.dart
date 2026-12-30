@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_chat_types/flutter_chat_types.dart' as types;
 import 'package:flutter_chat_ui/flutter_chat_ui.dart';
 import 'package:scroll_to_index/scroll_to_index.dart';
@@ -14,8 +15,17 @@ final Map<String, GlobalKey> chatNavKeys = {};
 GlobalKey chatNavKeyFor(String id) =>
     chatNavKeys.putIfAbsent(id, () => GlobalKey());
 
-/// Очищает реестр при смене/сбросе чата, чтобы GlobalKey не копились.
-void clearChatNavKeys() => chatNavKeys.clear();
+/// Ключи разделителей сцен: навигация центрирует сам разделитель, а не
+/// сообщение-носитель целиком (носитель может быть длиннее экрана).
+final Map<String, GlobalKey> sceneBoundaryKeys = {};
+GlobalKey sceneBoundaryKeyFor(String id) =>
+    sceneBoundaryKeys.putIfAbsent(id, () => GlobalKey());
+
+/// Очищает реестры при смене/сбросе чата, чтобы GlobalKey не копились.
+void clearChatNavKeys() {
+  chatNavKeys.clear();
+  sceneBoundaryKeys.clear();
+}
 
 /// Единый контроллер списка чата. Передаётся в Chat(scrollController: ...).
 /// ChatState.dispose() сам освобождает переданный контроллер — отдельно
@@ -133,23 +143,90 @@ class _ChatNavOverlayState extends State<ChatNavOverlay> {
     if (p.isScrollingNotifier.value) p.jumpTo(p.pixels);
   }
 
-  Future<void> _jumpToMessage(String id) async {
+  Future<void> _jumpToMessage(String id, {bool centerBoundary = false}) async {
     // Реальный индекс в списке Chat (с date headers/spacers), а не в messages.
     final index = chatMessageAutoScrollIndexById[id];
     if (index == null || !chatScrollController.hasClients) return;
     _navJumpDepth++;
     try {
       _stopForeignScroll();
-      // scroll_to_index сам доводит до цели, даже если она ещё не построена:
-      // шагает и раскладывает список, пока AutoScrollTag не появится.
+      // Далёкую цель сначала подматываем мгновенными jumpTo: пакетный
+      // scrollToIndex анимирует весь путь и раскладывает каждый пузырь.
+      await _bringIndexNear(index);
+      if (!chatScrollController.hasClients) return;
+      // scroll_to_index сам доводит до цели, даже если она ещё не построена.
       await chatScrollController.scrollToIndex(
         index,
         duration: const Duration(milliseconds: 300),
         preferPosition: AutoScrollPosition.middle,
       );
+      if (centerBoundary) await _centerBoundary(id);
     } finally {
       _navJumpDepth--;
     }
+  }
+
+  /// Почти мгновенный прыжок к [target] + короткая доводка-анимация в конце.
+  Future<void> _settle(double target) async {
+    if (!chatScrollController.hasClients) return;
+    final p = chatScrollController.position;
+    final t = target.clamp(p.minScrollExtent, p.maxScrollExtent);
+    final delta = t - p.pixels;
+    if (delta.abs() < 1.0) return;
+    const lead = 90.0;
+    if (delta.abs() > lead) p.jumpTo(t - delta.sign * lead);
+    await p.animateTo(t,
+        duration: const Duration(milliseconds: 180),
+        curve: Curves.easeOutCubic);
+  }
+
+  /// Мгновенная подмотка к далёкому индексу без анимации через весь список.
+  Future<void> _bringIndexNear(int index) async {
+    final c = chatScrollController;
+    if (!c.hasClients || c.isIndexStateInLayoutRange(index)) return;
+    for (var i = 0; i < 40 && c.hasClients; i++) {
+      if (c.isIndexStateInLayoutRange(index)) return;
+      final keys = c.tagMap.keys.toList()..sort();
+      if (keys.isEmpty) return;
+      final nearest = (index - keys.first).abs() < (index - keys.last).abs()
+          ? keys.first
+          : keys.last;
+      if ((index - nearest).abs() < 24) return; // близко — пакет доедет сам
+      final ro = c.tagMap[nearest]?.context.findRenderObject();
+      if (ro is! RenderBox || !ro.hasSize) return;
+      final viewport = RenderAbstractViewport.maybeOf(ro);
+      if (viewport == null) return;
+      final p = c.position;
+      final count = chatMessageAutoScrollIndexById.length;
+      final avg =
+          count > 0 ? (p.maxScrollExtent + p.viewportDimension) / count : 160.0;
+      final base =
+          viewport.getOffsetToReveal(ro, index > nearest ? 1.0 : 0.0).offset;
+      var target = (base + (index - nearest) * avg)
+          .clamp(p.minScrollExtent, p.maxScrollExtent);
+      if ((target - p.pixels).abs() < 1.0) {
+        // оценка упёрлась в край — шагаем на вьюпорт в нужную сторону
+        target = (p.pixels + p.viewportDimension * (index > nearest ? 1 : -1))
+            .clamp(p.minScrollExtent, p.maxScrollExtent);
+        if ((target - p.pixels).abs() < 1.0) return;
+      }
+      p.jumpTo(target);
+      await WidgetsBinding.instance.endOfFrame;
+    }
+  }
+
+  /// Центрирует сам разделитель сцены: носитель может быть длиннее экрана.
+  Future<void> _centerBoundary(String id) async {
+    final ro = sceneBoundaryKeys[id]?.currentContext?.findRenderObject();
+    if (ro is! RenderBox || !ro.hasSize) return;
+    final viewport = RenderAbstractViewport.maybeOf(ro);
+    if (viewport == null || !chatScrollController.hasClients) return;
+    final p = chatScrollController.position;
+    final target = viewport
+        .getOffsetToReveal(ro, 0.5)
+        .offset
+        .clamp(p.minScrollExtent, p.maxScrollExtent);
+    await _settle(target);
   }
 
   Future<void> _jumpAnchor(bool up) async {
@@ -181,7 +258,8 @@ class _ChatNavOverlayState extends State<ChatNavOverlay> {
         ? chatScrollController.position.pixels
         : 0.0;
     for (final target in candidates) {
-      await _jumpToMessage(target);
+      await _jumpToMessage(target,
+          centerBoundary: _mode == ChatNavMode.scenes);
       if (!chatScrollController.hasClients) return;
       if ((chatScrollController.position.pixels - before).abs() > 1.0) {
         return; // прыжок состоялся
@@ -193,7 +271,8 @@ class _ChatNavOverlayState extends State<ChatNavOverlay> {
     await _toEnds(up);
   }
 
-  // reversed-список: pixels=0 = низ (новые), maxScrollExtent = верх (старые)
+  // reversed-список: pixels=0 = низ (новые), maxScrollExtent = верх (старые).
+  // К краям — мгновенным jumpTo с короткой доводкой-анимацией в конце.
   Future<void> _toEnds(bool up) async {
     if (!chatScrollController.hasClients) return;
     _show();
@@ -201,22 +280,26 @@ class _ChatNavOverlayState extends State<ChatNavOverlay> {
     try {
       _stopForeignScroll();
       if (up) {
-        // К самому старому элементу через индекс — не зависит от роста
-        // maxScrollExtent во время стриминга.
-        final indices = chatMessageAutoScrollIndexById.values;
-        if (indices.isNotEmpty) {
-          await chatScrollController.scrollToIndex(
-            indices.reduce((a, b) => a > b ? a : b),
-            duration: const Duration(milliseconds: 350),
-            preferPosition: AutoScrollPosition.end, // верх экрана в reversed
-          );
+        // maxScrollExtent у ленивого списка оценочный: прыгаем к оценке,
+        // список раскладывает реальные сообщения у цели и уточняет оценку;
+        // повторяем до сходимости. jumpTo НЕ раскладывает промежуточное.
+        for (var i = 0; i < 80; i++) {
+          if (!chatScrollController.hasClients) return;
+          final pos = chatScrollController.position;
+          final max = pos.maxScrollExtent;
+          pos.jumpTo(max);
+          await WidgetsBinding.instance.endOfFrame;
+          if (!chatScrollController.hasClients) return;
+          final q = chatScrollController.position;
+          if ((q.maxScrollExtent - max).abs() < 0.5 &&
+              (q.pixels - q.maxScrollExtent).abs() < 0.5) {
+            break;
+          }
         }
+        if (!chatScrollController.hasClients) return;
+        await _settle(chatScrollController.position.maxScrollExtent);
       } else {
-        await chatScrollController.animateTo(
-          chatScrollController.position.minScrollExtent, // всегда 0 = низ
-          duration: const Duration(milliseconds: 350),
-          curve: Curves.easeOutCubic,
-        );
+        await _settle(chatScrollController.position.minScrollExtent); // 0 = низ
       }
     } finally {
       _navJumpDepth--;

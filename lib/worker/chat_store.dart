@@ -139,6 +139,10 @@ class StoredMessage {
   /// SQLite store keeps files.
   final String? dataPath;
 
+  /// Original bytes of an attached file as base64. Only carries the file
+  /// through export/import; the store itself keeps originals on disk.
+  final String? dataBase64;
+
   StoredMessage(
       {String? id,
       required this.role,
@@ -148,7 +152,8 @@ class StoredMessage {
       required this.content,
       this.createdAt,
       this.meta,
-      this.dataPath})
+      this.dataPath,
+      this.dataBase64})
       : id = id ?? const Uuid().v4();
 }
 
@@ -343,6 +348,10 @@ class _SqliteBackend implements _Backend {
         if (message.dataPath != null &&
             await File(message.dataPath!).exists()) {
           await File(message.dataPath!).copy(file.path);
+        } else if (message.dataBase64 != null) {
+          // an imported export carries the original inline
+          await file.writeAsBytes(base64.decode(message.dataBase64!),
+              flush: true);
         } else if (message.type == messageImage) {
           await file.writeAsBytes(base64.decode(message.content), flush: true);
         }
@@ -761,6 +770,35 @@ Future<String> exportChats() async {
       }
       messages.add(m);
     }
+    final encodedMessages = <Map<String, dynamic>>[
+      {"role": "system", "content": chat.system ?? ""},
+    ];
+    for (final m in messages) {
+      // the original of an attached file travels inline, so an imported
+      // chat can still open it (the extracted text alone is not enough)
+      String? original;
+      if (m.type == messageFile && m.dataPath != null) {
+        try {
+          original = base64.encode(await File(m.dataPath!).readAsBytes());
+        } catch (_) {}
+      }
+      encodedMessages.add({
+        "role": m.role,
+        "id": m.id,
+        "content": m.content,
+        if (m.type != messageText) "type": m.type,
+        if (m.name != null) "name": m.name,
+        if (m.size != null) "size": m.size.toString(),
+        if (original != null) "data": original,
+        // read by older versions of the app
+        if (m.meta?["thinking"] != null)
+          "thinking": m.meta!["thinking"].toString(),
+        if (m.meta?["thinkingMs"] != null)
+          "thinkingMs": m.meta!["thinkingMs"].toString(),
+        if (m.createdAt != null) "createdAt": m.createdAt,
+        if (m.meta != null && m.meta!.isNotEmpty) "meta": m.meta
+      });
+    }
     result.add(jsonEncode({
       "title": chat.title,
       "uuid": chat.uuid,
@@ -774,23 +812,7 @@ Future<String> exportChats() async {
       if (chat.backstory != null) "backstory": chat.backstory,
       "createdAt": chat.createdAt,
       "updatedAt": chat.updatedAt,
-      "messages": jsonEncode([
-        {"role": "system", "content": chat.system ?? ""},
-        ...messages.map((m) => {
-              "role": m.role,
-              "content": m.content,
-              if (m.type != messageText) "type": m.type,
-              if (m.name != null) "name": m.name,
-              if (m.size != null) "size": m.size.toString(),
-              // read by older versions of the app
-              if (m.meta?["thinking"] != null)
-                "thinking": m.meta!["thinking"].toString(),
-              if (m.meta?["thinkingMs"] != null)
-                "thinkingMs": m.meta!["thinkingMs"].toString(),
-              if (m.createdAt != null) "createdAt": m.createdAt,
-              if (m.meta != null && m.meta!.isNotEmpty) "meta": m.meta
-            })
-      ])
+      "messages": jsonEncode(encodedMessages)
     }));
   }
   return jsonEncode(result);
@@ -863,6 +885,7 @@ Future<int> _import(List items, {required bool replace}) async {
         }
       }
       messages.add(StoredMessage(
+          id: entry["id"]?.toString(), // old exports have none -> new uuid
           role: role == "assistant" ? "assistant" : "user",
           type: (type == messageImage || type == messageFile)
               ? type
@@ -871,7 +894,9 @@ Future<int> _import(List items, {required bool replace}) async {
           size: _int(entry["size"]),
           content: content,
           createdAt: _int(entry["createdAt"]),
-          meta: meta));
+          meta: meta,
+          dataBase64:
+              type == messageFile ? entry["data"]?.toString() : null));
     }
 
     final updated = _int(chat["updatedAt"]) ?? fallbackTime;

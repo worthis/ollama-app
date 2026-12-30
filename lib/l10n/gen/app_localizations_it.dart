@@ -494,6 +494,12 @@ class AppLocalizationsIt extends AppLocalizations {
   String get statsTruncated => 'The answer hit the output token limit.';
 
   @override
+  String get answerTruncated => 'The answer hit the output token limit.';
+
+  @override
+  String get continueAnswer => 'Continue';
+
+  @override
   String get statsEstimated => 'Speed measured by the app; it includes network time.';
 
   @override
@@ -906,6 +912,12 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get settingsRepeatPenaltyDescription => 'Penalty for repetitions. Low (1.0–1.05) — natural speech with repetitions. High (1.15+) — model avoids repetitions but speech becomes wooden. For RP: 1.05–1.1.';
+
+  @override
+  String get settingsNumPredict => 'Answer length limit (tokens)';
+
+  @override
+  String get settingsNumPredictDescription => '0 (∞) keeps the server default. A limit stops the answer at N tokens; a cut answer can be extended with Continue.';
 
   @override
   String get settingsNumCtx => 'Context window estimate (local)';

@@ -422,6 +422,9 @@ Future<String> send(String value, BuildContext context, Function setState,
         "top_k": prefs?.getInt("topK") ?? 40,
         "min_p": prefs?.getDouble("minP") ?? 0.05,
         "repeat_penalty": prefs?.getDouble("repeatPenalty") ?? 1.05,
+        // 0 = server default; >0 caps the answer length (OpenAI max_tokens)
+        if ((prefs?.getInt("numPredict") ?? 0) > 0)
+          "num_predict": prefs!.getInt("numPredict"),
       };
     }
 
@@ -531,7 +534,20 @@ Future<String> send(String value, BuildContext context, Function setState,
     messenger.showSnackBar(SnackBar(
         content: Text(error),
         duration: const Duration(seconds: 8),
-        showCloseIcon: true));
+        showCloseIcon: true,
+        action: SnackBarAction(
+            label: l10n.continueAnswer,
+            onPressed: () =>
+                continueLastAnswer(mainContext ?? context, setState))));
+  } else if (serverUsage["doneReason"] == "length") {
+    messenger.showSnackBar(SnackBar(
+        content: Text(l10n.answerTruncated),
+        duration: const Duration(seconds: 8),
+        showCloseIcon: true,
+        action: SnackBarAction(
+            label: l10n.continueAnswer,
+            onPressed: () =>
+                continueLastAnswer(mainContext ?? context, setState))));
   }
 
   if (newChat && (prefs!.getBool("generateTitles") ?? true)) {
@@ -555,6 +571,7 @@ Future<String> send(String value, BuildContext context, Function setState,
 Future<void> regenerateLast(BuildContext context, Function setState) async {
   selectionHaptic();
   final messenger = ScaffoldMessenger.of(context);
+  final l10n = AppLocalizations.of(context)!;
   if (!chatAllowed || model == null || chatUuid == null) return;
   if (modelServer == null) return;
   final a =
@@ -672,6 +689,9 @@ Future<void> regenerateLast(BuildContext context, Function setState) async {
         "top_k": prefs?.getInt("topK") ?? 40,
         "min_p": prefs?.getDouble("minP") ?? 0.05,
         "repeat_penalty": prefs?.getDouble("repeatPenalty") ?? 1.05,
+        // 0 = server default; >0 caps the answer length (OpenAI max_tokens)
+        if ((prefs?.getInt("numPredict") ?? 0) > 0)
+          "num_predict": prefs!.getInt("numPredict"),
       };
     }
     await for (final delta
@@ -747,7 +767,267 @@ Future<void> regenerateLast(BuildContext context, Function setState) async {
     messenger.showSnackBar(SnackBar(
         content: Text(error),
         duration: const Duration(seconds: 8),
-        showCloseIcon: true));
+        showCloseIcon: true,
+        action: SnackBarAction(
+            label: l10n.continueAnswer,
+            onPressed: () =>
+                continueLastAnswer(mainContext ?? context, setState))));
+  } else if (serverUsage["doneReason"] == "length") {
+    messenger.showSnackBar(SnackBar(
+        content: Text(l10n.answerTruncated),
+        duration: const Duration(seconds: 8),
+        showCloseIcon: true,
+        action: SnackBarAction(
+            label: l10n.continueAnswer,
+            onPressed: () =>
+                continueLastAnswer(mainContext ?? context, setState))));
+  }
+}
+
+/// Continues the last assistant answer that was cut off (output token limit
+/// or a lost connection): the continuation is appended to the SAME message.
+/// Text, reasoning, scene snapshot and statistics are preserved; token counts
+/// and timings of the continuation are added to the old ones.
+Future<void> continueLastAnswer(BuildContext context, Function setState) async {
+  selectionHaptic();
+  final messenger = ScaffoldMessenger.of(context);
+  final l10n = AppLocalizations.of(context)!;
+  if (!chatAllowed || model == null || chatUuid == null) return;
+  if (modelServer == null || messages.isEmpty) return;
+  final original = messages.first;
+  if (original is! types.TextMessage || original.author.id == user.id) return;
+
+  final uuid = chatUuid!;
+  final String id = original.id;
+  final String baseText = original.text;
+  final baseSplit = splitState(splitThinking(baseText).answer);
+  final baseVisible = baseSplit.answer;
+  final baseState = baseSplit.state;
+  final oldMeta = {...?original.metadata};
+  final oldThinking = messageThinking(original);
+  final oldUsage = original.metadata?["usage"] is Map
+      ? Map<String, dynamic>.from(original.metadata!["usage"] as Map)
+      : <String, dynamic>{};
+
+  invalidateSceneSummaries();
+  chatAllowed = false;
+  streamingMessageId = id;
+  setState(() {});
+
+  final history = await getHistory();
+  history.add(const LlmMessage(
+      "user",
+      "[System note: your previous reply was cut off mid-text. Continue it "
+      "exactly where it stopped - repeat nothing, no preamble, no quotes, "
+      "just the continuation. If it was actually complete, reply with a "
+      "single word: DONE.]"));
+
+  String raw = baseText;
+  String fieldThinking = "";
+  String text = baseVisible;
+  String thinking = oldThinking;
+  Map<String, dynamic>? latestState;
+  String? error;
+  final usedModel = model!;
+  final usedProvider = modelServer!.id;
+  final clock = Stopwatch()..start();
+  int lastUiMs = 0;
+  Map<String, dynamic> serverUsage = {};
+
+  void update({bool streaming = true}) {
+    final split = splitThinking(raw);
+    final st = splitState(split.answer, streaming: streaming);
+    text = st.answer;
+    if (st.state != null) latestState = st.state;
+    final nt = [fieldThinking.trim(), split.thinking]
+        .where((t) => t.isNotEmpty)
+        .join("\n\n");
+    thinking = [oldThinking, nt].where((t) => t.isNotEmpty).join("\n\n");
+  }
+
+  int? sum(String key, {bool round = false}) {
+    final a = oldUsage[key], b = serverUsage[key];
+    num? v;
+    if (a is num && b is num) {
+      v = a + b;
+    } else if (b is num) {
+      v = b;
+    } else if (a is num) {
+      v = a;
+    }
+    return v == null ? null : (round ? v.round() : v.toInt());
+  }
+
+  Map<String, dynamic> mergedUsage({required bool stopped}) {
+    final m = <String, dynamic>{
+      ...oldUsage,
+      ...serverUsage,
+      "model": usedModel,
+      "provider": usedProvider,
+    };
+    final t = sum("tokens");
+    if (t != null) m["tokens"] = t;
+    final r = sum("reasoningTokens");
+    if (r != null) m["reasoningTokens"] = r;
+    final g = sum("genMs", round: true);
+    if (g != null) m["genMs"] = g;
+    final tot = sum("totalMs", round: true);
+    if (tot != null) m["totalMs"] = tot;
+    if (stopped) {
+      m["stopped"] = true;
+    } else {
+      m.remove("stopped");
+    }
+    return m;
+  }
+
+  void showAnswer({bool done = false, bool stopped = false}) {
+    if (chatUuid != uuid) return;
+    double? oldHeight;
+    final oldRo = chatNavKeys[id]?.currentContext?.findRenderObject();
+    if (oldRo is RenderBox && oldRo.hasSize) oldHeight = oldRo.size.height;
+    final updated = types.TextMessage(
+        author: original.author,
+        id: id,
+        createdAt: original.createdAt,
+        text: text,
+        metadata: {
+          ...oldMeta,
+          ...?thinkingMetadata(thinking, messageThinkingMs(original)),
+          if (done) "usage": mergedUsage(stopped: stopped),
+        });
+    final i = messages.indexWhere((m) => m.id == id);
+    if (i >= 0) {
+      messages[i] = updated;
+    } else {
+      messages.insert(0, updated);
+    }
+    final h = oldHeight;
+    if (h != null && !done) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (chatNavJumpInProgress || !chatScrollController.hasClients) return;
+        final ro = chatNavKeys[id]?.currentContext?.findRenderObject();
+        if (ro is! RenderBox || !ro.hasSize) return;
+        final delta = ro.size.height - h;
+        final p = chatScrollController.position;
+        if (delta > 0 && p.pixels > h + 8) {
+          chatScrollController.jumpTo(
+              (p.pixels + delta).clamp(p.minScrollExtent, p.maxScrollExtent));
+        }
+      });
+    }
+  }
+
+  try {
+    Map<String, dynamic>? options;
+    if (prefs?.getBool("useCustomParams") ?? false) {
+      options = {
+        "temperature": prefs?.getDouble("temperature") ?? 1.0,
+        "top_p": prefs?.getDouble("topP") ?? 0.95,
+        "top_k": prefs?.getInt("topK") ?? 40,
+        "min_p": prefs?.getDouble("minP") ?? 0.05,
+        "repeat_penalty": prefs?.getDouble("repeatPenalty") ?? 1.05,
+        if ((prefs?.getInt("numPredict") ?? 0) > 0)
+          "num_predict": prefs!.getInt("numPredict"),
+      };
+    }
+    await for (final delta
+        in chatStream(model: model!, messages: history, options: options)) {
+      if (delta.usage != null) serverUsage = delta.usage!;
+      raw += delta.content;
+      fieldThinking += delta.thinking;
+      if (clock.elapsedMilliseconds - lastUiMs >= 80) {
+        lastUiMs = clock.elapsedMilliseconds;
+        update();
+        showAnswer();
+        setState(() {});
+      }
+    }
+  } catch (e) {
+    error = e.toString();
+  }
+  final bool cancelled = generationCancelled;
+  update(streaming: cancelled || error != null);
+  clock.stop();
+  // the model may report that the answer was already complete
+  if (!cancelled &&
+      error == null &&
+      text.length > baseVisible.length &&
+      text.substring(baseVisible.length).trim() == "DONE") {
+    raw = baseText;
+    update(streaming: false);
+  }
+  streamingMessageId = null;
+  chatAllowed = true;
+
+  // a re-parsed OLD snapshot is not a new one
+  final newState =
+      latestState != null && jsonEncode(latestState) != jsonEncode(baseState)
+          ? latestState
+          : null;
+  final bool added = text != baseVisible || newState != null;
+  if (!added) {
+    // nothing new: keep the original message exactly as it was
+    final i = messages.indexWhere((m) => m.id == id);
+    if (i >= 0 && chatUuid == uuid) messages[i] = original;
+    saveChat(uuid, setState);
+    setState(() {});
+    if (error != null) {
+      messenger.showSnackBar(SnackBar(
+          content: Text(error),
+          duration: const Duration(seconds: 8),
+          showCloseIcon: true,
+          action: SnackBarAction(
+              label: l10n.continueAnswer,
+              onPressed: () =>
+                  continueLastAnswer(mainContext ?? context, setState))));
+    }
+    return;
+  }
+
+  showAnswer(done: true, stopped: cancelled || error != null);
+  if (newState != null) attachState(id, newState);
+  collapseThinkingBlock(id);
+  updateRpStateNotifier();
+  saveChat(uuid, setState);
+  setState(() {});
+  selectionHaptic();
+
+  // RP: a <state> block arrived but its JSON is broken -> repair in background
+  if (newState == null &&
+      !cancelled &&
+      chatRpMode(uuid) &&
+      raw.length > baseText.length) {
+    final broken = lastStateBlockRaw(splitThinking(raw).answer);
+    if (broken != null && parseState(broken) == null) {
+      repairStateJson(broken, text).then((repaired) {
+        if (repaired != null && chatUuid == uuid) {
+          attachState(id, repaired);
+          saveChat(uuid, setState);
+          setState(() {});
+        }
+      });
+    }
+  }
+
+  if (error != null) {
+    messenger.showSnackBar(SnackBar(
+        content: Text(error),
+        duration: const Duration(seconds: 8),
+        showCloseIcon: true,
+        action: SnackBarAction(
+            label: l10n.continueAnswer,
+            onPressed: () =>
+                continueLastAnswer(mainContext ?? context, setState))));
+  } else if (serverUsage["doneReason"] == "length") {
+    messenger.showSnackBar(SnackBar(
+        content: Text(l10n.answerTruncated),
+        duration: const Duration(seconds: 8),
+        showCloseIcon: true,
+        action: SnackBarAction(
+            label: l10n.continueAnswer,
+            onPressed: () =>
+                continueLastAnswer(mainContext ?? context, setState))));
   }
 }
 

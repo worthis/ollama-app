@@ -771,6 +771,14 @@
     "@statsTruncated": {
         "description": "Note when the server cut the answer at its length limit"
     },
+    "answerTruncated": "The answer hit the output token limit.",
+    "@answerTruncated": {
+        "description": "Snackbar when the server cut the answer at its length limit"
+    },
+    "continueAnswer": "Continue",
+    "@continueAnswer": {
+        "description": "Action to continue an answer that was cut off"
+    },
     "statsEstimated": "Speed measured by the app; it includes network time.",
     "@statsEstimated": {
         "description": "Note when the server reported no timings"
@@ -1318,6 +1326,14 @@
     "settingsMinPDescription": "Minimum probability relative to the best token. Filters out strange tokens (e.g., sudden English words) without killing creativity. 0.05–0.1 is optimal.",
     "settingsRepeatPenalty": "Repeat Penalty",
     "settingsRepeatPenaltyDescription": "Penalty for repetitions. Low (1.0–1.05) — natural speech with repetitions. High (1.15+) — model avoids repetitions but speech becomes wooden. For RP: 1.05–1.1.",
+    "settingsNumPredict": "Answer length limit (tokens)",
+    "@settingsNumPredict": {
+        "description": "Generation parameter: maximum number of tokens in the answer"
+    },
+    "settingsNumPredictDescription": "0 (∞) keeps the server default. A limit stops the answer at N tokens; a cut answer can be extended with Continue.",
+    "@settingsNumPredictDescription": {
+        "description": "Explanation of the answer length limit parameter"
+    },
     "settingsNumCtx": "Context window estimate (local)",
     "settingsNumCtxDescription": "Not sent to the server. Used only to split long scenes into chunks for summarization; the actual context window is configured on the server.",
     "settingsParamsReset": "Reset to recommended",

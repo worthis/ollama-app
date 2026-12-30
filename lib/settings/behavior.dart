@@ -27,6 +27,10 @@ class _ScreenSettingsBehaviorState extends State<ScreenSettingsBehavior> {
   double _minP = (prefs?.getDouble("minP") ?? 0.05).clamp(0.0, 0.5).toDouble();
   double _repeatPenalty =
       (prefs?.getDouble("repeatPenalty") ?? 1.05).clamp(1.0, 2.0).toDouble();
+  // лимит длины ответа: 0 = значение по умолчанию на сервере, шаг 128
+  int _numPredict = (((prefs?.getInt("numPredict") ?? 0) / 128).round() * 128)
+      .clamp(0, 16384)
+      .toInt();
   // слайдер numCtx идёт шагом 2048 (63 деления от 2048 до 131072)
   int _numCtx = (((prefs?.getInt("numCtx") ?? 32768) / 2048).round() * 2048)
       .clamp(2048, 131072)
@@ -44,6 +48,7 @@ class _ScreenSettingsBehaviorState extends State<ScreenSettingsBehavior> {
       _topK = 40;
       _minP = 0.05;
       _repeatPenalty = 1.05;
+      _numPredict = 0;
       _numCtx = 32768;
     });
     _saveDouble("temperature", 1.0);
@@ -51,6 +56,7 @@ class _ScreenSettingsBehaviorState extends State<ScreenSettingsBehavior> {
     _saveInt("topK", 40);
     _saveDouble("minP", 0.05);
     _saveDouble("repeatPenalty", 1.05);
+    _saveInt("numPredict", 0);
     _saveInt("numCtx", 32768);
   }
 
@@ -424,6 +430,20 @@ class _ScreenSettingsBehaviorState extends State<ScreenSettingsBehavior> {
                             onChanged: (v) {
                               setState(() => _repeatPenalty = v);
                               _saveDouble("repeatPenalty", v);
+                            },
+                          ),
+                          _paramSlider(
+                            label: l10n.settingsNumPredict,
+                            description: l10n.settingsNumPredictDescription,
+                            value: _numPredict.toDouble(),
+                            min: 0,
+                            max: 16384,
+                            divisions: 128,
+                            displayValue: (v) =>
+                                v.round() == 0 ? "∞" : v.round().toString(),
+                            onChanged: (v) {
+                              setState(() => _numPredict = v.round());
+                              _saveInt("numPredict", v.round());
                             },
                           ),
                           _paramSlider(

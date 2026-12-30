@@ -232,6 +232,7 @@ Stream<LlmDelta> chatStream({
 
   if (openAi) {
     uri = Uri.parse("${server.baseUrl}/chat/completions");
+    headers["Accept"] = "text/event-stream";
     body = {
       "model": model,
       "stream": true,
@@ -239,6 +240,9 @@ Stream<LlmDelta> chatStream({
         if (options["temperature"] != null)
           "temperature": options["temperature"],
         if (options["top_p"] != null) "top_p": options["top_p"],
+        // output length cap; Ollama gets it as options.num_predict
+        if (options["num_predict"] != null && options["num_predict"] > 0)
+          "max_tokens": options["num_predict"],
         if (samplingOk) ...{
           if (options["top_k"] != null) "top_k": options["top_k"],
           if (options["min_p"] != null) "min_p": options["min_p"],
@@ -333,6 +337,10 @@ Stream<LlmDelta> chatStream({
       firstResponseTimeout,
       idleTimeout);
 
+  // The server confirmed the end of the answer: [DONE], a finish_reason
+  // (OpenAI) or done:true (Ollama). Without it the stream was cut short.
+  bool sawDone = false;
+
   try {
     await for (final rawLine in lines) {
       final line = rawLine.trim();
@@ -341,15 +349,31 @@ Stream<LlmDelta> chatStream({
       if (openAi) {
         if (!line.startsWith("data:")) continue;
         final payload = line.substring(5).trim();
-        if (payload == "[DONE]") break;
+        if (payload == "[DONE]") {
+          sawDone = true;
+          break;
+        }
         final json = _tryDecode(payload);
         if (json == null) continue;
         if (json["error"] != null) {
           throw LlmException(extractServerError(payload));
         }
-        final usage = openAiUsage(json);
-        if (usage != null) yield LlmDelta(usage: usage);
         final choices = json["choices"];
+        // finish_reason tells WHY the answer ended ("stop", "length", ...);
+        // "length" means the server cut it at its output token limit.
+        String? finish;
+        if (choices is List && choices.isNotEmpty && choices.first is Map) {
+          final f = (choices.first as Map)["finish_reason"];
+          if (f != null && f.toString().isNotEmpty) finish = f.toString();
+        }
+        if (finish != null) sawDone = true;
+        final usage = openAiUsage(json);
+        if (usage != null || finish != null) {
+          yield LlmDelta(usage: {
+            ...?usage,
+            if (finish != null) "doneReason": finish,
+          });
+        }
         if (choices is! List || choices.isEmpty) continue;
         final delta = (choices.first as Map)["delta"] as Map? ?? {};
         final content = delta["content"]?.toString() ?? "";
@@ -370,11 +394,18 @@ Stream<LlmDelta> chatStream({
           yield LlmDelta(content: content, thinking: thinking);
         }
         if (json["done"] == true) {
+          sawDone = true;
           final usage = ollamaUsage(json);
           if (usage != null) yield LlmDelta(usage: usage);
           break;
         }
       }
+    }
+    // EOF without a completion marker: a proxy timeout, a crashed server
+    // or a lost tail. Report it instead of silently keeping half an answer.
+    if (!sawDone && !cancelled()) {
+      throw LlmException(
+          "The server closed the connection before the answer was complete.");
     }
   } on _StreamTimeout catch (e) {
     throw LlmException(e.beforeFirstChunk

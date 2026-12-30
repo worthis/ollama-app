@@ -495,6 +495,12 @@ class AppLocalizationsRu extends AppLocalizations {
   String get statsTruncated => 'Обрезано';
 
   @override
+  String get answerTruncated => 'Ответ упёрся в лимит токенов.';
+
+  @override
+  String get continueAnswer => 'Продолжить';
+
+  @override
   String get statsEstimated => 'Примерно';
 
   @override
@@ -908,6 +914,12 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get settingsRepeatPenaltyDescription => 'Штраф за повторения. Низкие (1.0–1.05) — естественная речь с повторами. Высокие (1.15+) — модель избегает повторов, но речь становится деревянной. Для RP: 1.05–1.1.';
+
+  @override
+  String get settingsNumPredict => 'Лимит длины ответа (токены)';
+
+  @override
+  String get settingsNumPredictDescription => '0 (∞) — значение по умолчанию на сервере. Лимит останавливает ответ на N токенах; оборванный ответ можно продолжить кнопкой «Продолжить».';
 
   @override
   String get settingsNumCtx => 'Оценка окна контекста (локально)';

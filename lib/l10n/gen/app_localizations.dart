@@ -993,6 +993,18 @@ abstract class AppLocalizations {
   /// **'The answer hit the output token limit.'**
   String get statsTruncated;
 
+  /// Snackbar when the server cut the answer at its length limit
+  ///
+  /// In en, this message translates to:
+  /// **'The answer hit the output token limit.'**
+  String get answerTruncated;
+
+  /// Action to continue an answer that was cut off
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get continueAnswer;
+
   /// Note when the server reported no timings
   ///
   /// In en, this message translates to:
@@ -1772,6 +1784,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Penalty for repetitions. Low (1.0–1.05) — natural speech with repetitions. High (1.15+) — model avoids repetitions but speech becomes wooden. For RP: 1.05–1.1.'**
   String get settingsRepeatPenaltyDescription;
+
+  /// Generation parameter: maximum number of tokens in the answer
+  ///
+  /// In en, this message translates to:
+  /// **'Answer length limit (tokens)'**
+  String get settingsNumPredict;
+
+  /// Explanation of the answer length limit parameter
+  ///
+  /// In en, this message translates to:
+  /// **'0 (∞) keeps the server default. A limit stops the answer at N tokens; a cut answer can be extended with Continue.'**
+  String get settingsNumPredictDescription;
 
   /// No description provided for @settingsNumCtx.
   ///
